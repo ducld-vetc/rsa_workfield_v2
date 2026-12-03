@@ -6748,6 +6748,11 @@ a.order-detail-meta__value {
   color: var(--dls-brand-dark);
 }
 
+.drv-vehicle-status--cancelled {
+  background: #f2f4f7;
+  color: #667085;
+}
+
 .drv-advance-value {
   display: inline-flex;
   align-items: center;

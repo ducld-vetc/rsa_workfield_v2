@@ -1,47 +1,32 @@
-export type DriverAdvanceStatus = 'pending' | 'confirmed' | 'rejected';
-export type DriverAdvancePurpose = 'refund_customer' | 'pay_supplier';
-export type DriverAdvancePayer = 'accountant' | 'customer' | 'supplier';
+// Đồng nhất với CMS Admin (rsa-design/data/advanceRequestStore.ts):
+// CMS chỉ nhập Người tạm ứng, Tên chủ tài khoản, Số tiền, Ghi chú, QR chuyển khoản, CCCD 2 mặt.
+export type DriverAdvanceStatus = 'pending' | 'confirmed' | 'rejected' | 'cancelled';
 
 export interface DriverAdvance {
   id: string;
   orderId: string;
-  purpose: DriverAdvancePurpose;
-  reimburseBy: DriverAdvancePayer;
+  plate: string;
   requestedAmount: number;
   actualAmount: number | null;
   status: DriverAdvanceStatus;
   note: string;
   rejectReason: string;
+  accountHolder: string;
+  qrUrl: string;
+  cccdFrontUrl: string;
+  cccdBackUrl: string;
   proofLabel: string;
   proofUrl: string;
-  customerName: string;
-  plate: string;
   requestedBy: string;
-  requestedAt: string;
-  payeeName: string;
-  payeeRole: string;
-  bank: string;
-  account: string;
-  accountName: string;
-  reason: string;
-  attachments: { label: string; url: string }[];
+  createdAt: string;
+  updatedAt: string;
 }
 
-export const DRIVER_PURPOSE_LABEL: Record<DriverAdvancePurpose, string> = {
-  refund_customer: 'Hoàn cho khách',
-  pay_supplier: 'Trả NCC',
-};
-
-export const DRIVER_PAYER_LABEL: Record<DriverAdvancePayer, string> = {
-  accountant: 'Kế toán',
-  customer: 'Khách hàng',
-  supplier: 'Nhà cung cấp',
-};
-
 export const DRIVER_STATUS_LABEL: Record<DriverAdvanceStatus, string> = {
-  pending: 'Chờ ứng',
-  confirmed: 'Thành công',
+  pending: 'Chờ xử lý',
+  confirmed: 'Đã tạm ứng',
   rejected: 'Từ chối',
+  cancelled: 'Đã hủy',
 };
 
 export const ADVANCE_REJECT_REASONS = [
@@ -52,90 +37,95 @@ export const ADVANCE_REJECT_REASONS = [
   'Lý do khác',
 ];
 
+export const advanceTransferContent = (orderId: string) => `${orderId} TAM UNG`;
+
 const QR_IMAGE = 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&h=600&fit=crop';
 const CCCD_FRONT = 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=800&h=600&fit=crop';
 const CCCD_BACK = 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=800&h=600&fit=crop';
+
+const nowLabel = () => {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 const listeners = new Set<() => void>();
 let advances: DriverAdvance[] = [
   {
     id: 'adv-pending',
     orderId: 'RS12602020002',
-    purpose: 'refund_customer',
-    reimburseBy: 'accountant',
+    plate: '30F-42275',
     requestedAmount: 200000,
     actualAmount: null,
     status: 'pending',
     note: 'Hoàn phần khách đã cọc dư',
     rejectReason: '',
+    accountHolder: 'NGUYEN VAN LOC',
+    qrUrl: QR_IMAGE,
+    cccdFrontUrl: CCCD_FRONT,
+    cccdBackUrl: CCCD_BACK,
     proofLabel: '',
     proofUrl: '',
-    customerName: 'Nguyễn Văn Lộc',
-    plate: '30F-42275',
     requestedBy: 'Nguyễn Thị Lan · OSA',
-    requestedAt: '23/11/2026 09:15',
-    payeeName: 'Nguyễn Văn Lộc',
-    payeeRole: 'Khách hàng',
-    bank: 'MB Bank',
-    account: '9988776655',
-    accountName: 'NGUYEN VAN LOC',
-    reason: 'Khách thanh toán dư so với phí',
-    attachments: [
-      { label: 'QR chuyển khoản', url: QR_IMAGE },
-      { label: 'CCCD mặt trước', url: CCCD_FRONT },
-      { label: 'CCCD mặt sau', url: CCCD_BACK },
-    ],
+    createdAt: '23/11/2026 09:15',
+    updatedAt: '23/11/2026 09:15',
   },
   {
     id: 'adv-ncc',
     orderId: 'RS12607020001',
-    purpose: 'pay_supplier',
-    reimburseBy: 'supplier',
+    plate: '30A-12345',
     requestedAmount: 400000,
     actualAmount: null,
     status: 'pending',
     note: 'Trạm yêu cầu thu trước khi xuất hóa đơn',
     rejectReason: '',
+    accountHolder: 'TRAM CUU HO LONG BIEN',
+    qrUrl: QR_IMAGE,
+    cccdFrontUrl: '',
+    cccdBackUrl: '',
     proofLabel: '',
     proofUrl: '',
-    customerName: 'Trần Thị Mai',
-    plate: '30A-12345',
     requestedBy: 'Trần Văn Hùng · OSA',
-    requestedAt: '23/11/2026 10:05',
-    payeeName: 'Trạm cứu hộ Long Biên',
-    payeeRole: 'Nhà cung cấp',
-    bank: 'Vietcombank',
-    account: '0123456789',
-    accountName: 'TRAM CUU HO LONG BIEN',
-    reason: 'Nhà cung cấp yêu cầu thu trước khi xuất hóa đơn',
-    attachments: [{ label: 'QR chuyển khoản', url: QR_IMAGE }],
+    createdAt: '23/11/2026 10:05',
+    updatedAt: '23/11/2026 10:05',
   },
   {
     id: 'adv-done',
     orderId: 'RS12607020003',
-    purpose: 'pay_supplier',
-    reimburseBy: 'customer',
+    plate: '29B-88888',
     requestedAmount: 400000,
     actualAmount: 400000,
     status: 'confirmed',
-    note: 'Ứng trả trạm',
+    note: 'Ứng chi phí kéo xe tại hiện trường',
     rejectReason: '',
-    proofLabel: 'UNC_tra_ncc.jpg',
-    proofUrl: '',
-    customerName: 'Lê Văn Hùng',
-    plate: '29B-88888',
+    accountHolder: 'TRAM CUU HO CAU GIAY',
+    qrUrl: QR_IMAGE,
+    cccdFrontUrl: CCCD_FRONT,
+    cccdBackUrl: '',
+    proofLabel: 'UNC_tam_ung.jpg',
+    proofUrl: QR_IMAGE,
     requestedBy: 'Nguyễn Thị Lan · OSA',
-    requestedAt: '22/11/2026 16:40',
-    payeeName: 'Trạm cứu hộ Cầu Giấy',
-    payeeRole: 'Nhà cung cấp',
-    bank: 'Techcombank',
-    account: '190345678901',
-    accountName: 'TRAM CUU HO CAU GIAY',
-    reason: 'Ứng chi phí kéo xe tại hiện trường',
-    attachments: [
-      { label: 'QR chuyển khoản', url: QR_IMAGE },
-      { label: 'CCCD mặt trước', url: CCCD_FRONT },
-    ],
+    createdAt: '22/11/2026 16:40',
+    updatedAt: '22/11/2026 17:02',
+  },
+  {
+    id: 'adv-cancel',
+    orderId: 'RS12607020004',
+    plate: '51H-24680',
+    requestedAmount: 150000,
+    actualAmount: null,
+    status: 'cancelled',
+    note: '',
+    rejectReason: '',
+    accountHolder: 'PHAM VAN TOAN',
+    qrUrl: QR_IMAGE,
+    cccdFrontUrl: '',
+    cccdBackUrl: '',
+    proofLabel: '',
+    proofUrl: '',
+    requestedBy: 'Trần Văn Hùng · OSA',
+    createdAt: '22/11/2026 14:10',
+    updatedAt: '22/11/2026 14:30',
   },
 ];
 let version = 0;
@@ -152,14 +142,15 @@ export const subscribeDriverAdvances = (listener: () => void) => {
 
 export const getDriverAdvanceVersion = () => version;
 
-export const listDriverAdvances = () => advances;
+// App không hiển thị yêu cầu Đã hủy trong danh sách (giống bảng Danh sách tạm ứng trên CMS)
+export const listDriverAdvances = () => advances.filter((item) => item.status !== 'cancelled');
 
 export const getDriverAdvance = (id: string) => advances.find((item) => item.id === id);
 
 export const confirmDriverAdvance = (id: string, proofLabel: string, proofUrl: string) => {
   advances = advances.map((item) =>
     item.id === id && item.status === 'pending'
-      ? { ...item, status: 'confirmed', actualAmount: item.requestedAmount, proofLabel, proofUrl }
+      ? { ...item, status: 'confirmed', actualAmount: item.requestedAmount, proofLabel, proofUrl, updatedAt: nowLabel() }
       : item
   );
   emit();
@@ -168,7 +159,7 @@ export const confirmDriverAdvance = (id: string, proofLabel: string, proofUrl: s
 export const rejectDriverAdvance = (id: string, rejectReason: string) => {
   advances = advances.map((item) =>
     item.id === id && item.status === 'pending'
-      ? { ...item, status: 'rejected', rejectReason }
+      ? { ...item, status: 'rejected', rejectReason, updatedAt: nowLabel() }
       : item
   );
   emit();

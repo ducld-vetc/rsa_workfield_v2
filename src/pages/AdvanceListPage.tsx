@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Car, ChevronLeft, HandCoins, Landmark, UserRound } from 'lucide-react';
+import { Car, ChevronLeft, Clock3, Landmark, UserRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSyncExternalStore } from 'react';
 import { DlsChip, DlsHomeIndicator, FilterIcon } from '@dls/components';
@@ -11,8 +11,6 @@ import AdvanceFilterSheet, {
   isAdvanceFilterActive,
 } from '../components/AdvanceFilterSheet';
 import {
-  DRIVER_PAYER_LABEL,
-  DRIVER_PURPOSE_LABEL,
   DRIVER_STATUS_LABEL,
   DriverAdvance,
   DriverAdvanceStatus,
@@ -35,10 +33,8 @@ const createdAtMs = (value: string) => {
 const matchesFilter = (row: DriverAdvance, filter: AdvanceFilterState) => {
   const orderId = filter.orderId.trim().toLowerCase();
   if (orderId && !row.orderId.toLowerCase().includes(orderId)) return false;
-  if (filter.purpose && row.purpose !== filter.purpose) return false;
-  if (filter.reimburseBy && row.reimburseBy !== filter.reimburseBy) return false;
   if (filter.requester && row.requestedBy !== filter.requester) return false;
-  const created = createdAtMs(row.requestedAt);
+  const created = createdAtMs(row.createdAt);
   if (filter.from) {
     const from = new Date(`${filter.from}T00:00:00`).getTime();
     if (created < from) return false;
@@ -51,7 +47,6 @@ const matchesFilter = (row: DriverAdvance, filter: AdvanceFilterState) => {
 };
 
 const AdvanceRow: React.FC<{ row: DriverAdvance; onOpen: () => void }> = ({ row, onOpen }) => {
-  const PurposeIcon = row.purpose === 'refund_customer' ? HandCoins : Building2;
   return (
     <button type="button" className="drv-vehicle-row" onClick={onOpen}>
       <span className="drv-vehicle-row__body">
@@ -71,12 +66,12 @@ const AdvanceRow: React.FC<{ row: DriverAdvance; onOpen: () => void }> = ({ row,
         </span>
         <span className="drv-advance-row-line">
           <Landmark size={14} strokeWidth={2} aria-hidden />
-          Người hoàn ứng · {DRIVER_PAYER_LABEL[row.reimburseBy]}
+          Chủ tài khoản · {row.accountHolder}
         </span>
         <span className="drv-advance-row-foot">
           <span className="drv-advance-row-line">
-            <PurposeIcon size={14} strokeWidth={2} aria-hidden />
-            {DRIVER_PURPOSE_LABEL[row.purpose]}
+            <Clock3 size={14} strokeWidth={2} aria-hidden />
+            {row.createdAt}
           </span>
           <span className="drv-advance-row-amount">{formatMoney(row.requestedAmount)}</span>
         </span>

@@ -3,8 +3,6 @@ import { Wallet, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  DRIVER_PAYER_LABEL,
-  DRIVER_PURPOSE_LABEL,
   getDriverAdvanceVersion,
   listDriverAdvances,
   subscribeDriverAdvances,
@@ -22,7 +20,7 @@ const AdvanceArrivalNotice: React.FC = () => {
 
   if (!isLoggedIn || !item || (!pushOpen && !popupOpen)) return null;
 
-  const summary = `${item.orderId} · ${DRIVER_PURPOSE_LABEL[item.purpose]} · Hoàn ứng ${DRIVER_PAYER_LABEL[item.reimburseBy]} · ${formatMoney(item.requestedAmount)}`;
+  const summary = `${item.orderId} · Số yêu cầu ${formatMoney(item.requestedAmount)}`;
 
   const openDetail = () => {
     setPushOpen(false);
@@ -36,14 +34,21 @@ const AdvanceArrivalNotice: React.FC = () => {
         <div className="drv-push" role="status">
           <button type="button" className="drv-push__open" onClick={openDetail}>
             <span className="drv-push__icon" aria-hidden>
-              <Wallet size={16} strokeWidth={2.25} />
+              <Wallet size={18} strokeWidth={2.25} />
             </span>
             <span className="drv-push__copy">
               <span className="drv-push__top">
+                <span className="drv-push__app">VETC Cứu hộ</span>
                 <span className="drv-push__time">bây giờ</span>
               </span>
-              <strong>Yêu cầu ứng tiền mới</strong>
-              <span className="drv-push__body">{summary}</span>
+              <strong className="drv-push__title">Yêu cầu ứng tiền mới</strong>
+              <span className="drv-push__body">
+                {item.orderId} · {item.plate}
+              </span>
+              <span className="drv-push__foot">
+                <span className="drv-push__from">{item.requestedBy}</span>
+                <span className="drv-push__amount">{formatMoney(item.requestedAmount)}</span>
+              </span>
             </span>
           </button>
           <button
@@ -52,7 +57,7 @@ const AdvanceArrivalNotice: React.FC = () => {
             aria-label="Đóng thông báo đẩy"
             onClick={() => setPushOpen(false)}
           >
-            <X size={14} strokeWidth={2.25} />
+            <X size={12} strokeWidth={2.5} />
           </button>
         </div>
       )}

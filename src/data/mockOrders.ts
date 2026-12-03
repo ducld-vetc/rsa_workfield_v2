@@ -400,7 +400,7 @@ export const MOCK_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'n3',
     title: 'Yêu cầu ứng tiền mới',
-    body: 'RS12602020002 · Hoàn cho khách 200.000 đ. Nguyễn Thị Lan · OSA vừa gửi yêu cầu.',
+    body: 'RS12602020002 · Số yêu cầu 200.000 đ. Nguyễn Thị Lan · OSA vừa gửi yêu cầu.',
     time: '09:15',
     read: false,
     advanceId: 'adv-pending',

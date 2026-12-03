@@ -6,9 +6,8 @@ import { DlsHomeIndicator } from '@dls/components';
 import ReasonSheet from '../components/ReasonSheet';
 import {
   ADVANCE_REJECT_REASONS,
-  DRIVER_PAYER_LABEL,
-  DRIVER_PURPOSE_LABEL,
   DRIVER_STATUS_LABEL,
+  advanceTransferContent,
   getDriverAdvance,
   getDriverAdvanceVersion,
   rejectDriverAdvance,
@@ -16,9 +15,6 @@ import {
 } from '../data/driverAdvances';
 
 const formatMoney = (value: number) => `${value.toLocaleString('vi-VN')} đ`;
-
-const transferContent = (orderId: string, purpose: 'refund_customer' | 'pay_supplier') =>
-  `${orderId} ${purpose === 'refund_customer' ? 'HOAN KHACH' : 'TRA NCC'}`;
 
 const TapRow: React.FC<{
   label: string;
@@ -82,9 +78,12 @@ const AdvanceDetailPage: React.FC = () => {
   }
 
   const pending = item.status === 'pending';
-  const content = transferContent(item.orderId, item.purpose);
-  const qrFiles = item.attachments.filter((file) => /qr/i.test(file.label));
-  const cccdFiles = item.attachments.filter((file) => /cccd/i.test(file.label));
+  const content = advanceTransferContent(item.orderId);
+  const qrFile = item.qrUrl ? { label: 'QR chuyển khoản', url: item.qrUrl } : null;
+  const cccdFiles = [
+    item.cccdFrontUrl ? { label: 'CCCD mặt trước', url: item.cccdFrontUrl } : null,
+    item.cccdBackUrl ? { label: 'CCCD mặt sau', url: item.cccdBackUrl } : null,
+  ].filter((file): file is { label: string; url: string } => file !== null);
 
   const handleReject = (reason: string) => {
     rejectDriverAdvance(item.id, reason);
@@ -106,7 +105,7 @@ const AdvanceDetailPage: React.FC = () => {
                   {DRIVER_STATUS_LABEL[item.status]}
                 </span>
               </div>
-              <p className="drv-detail-kicker">{item.plate} · {item.requestedAt}</p>
+              <p className="drv-detail-kicker">{item.plate} · {item.createdAt}</p>
             </div>
           </div>
         </header>
@@ -118,29 +117,24 @@ const AdvanceDetailPage: React.FC = () => {
               <span>{item.requestedBy}</span>
             </div>
             <div className="order-detail-cost__row">
-              <span>Loại yêu cầu</span>
-              <span>{DRIVER_PURPOSE_LABEL[item.purpose]}</span>
+              <span>Thời gian yêu cầu</span>
+              <span>{item.createdAt}</span>
             </div>
             <div className="order-detail-cost__row">
-              <span>Người hoàn ứng</span>
-              <span>{DRIVER_PAYER_LABEL[item.reimburseBy]}</span>
-            </div>
-            <div className="order-detail-cost__row">
-              <span>Lý do</span>
-              <span>{item.reason}</span>
+              <span>Thời gian cập nhật</span>
+              <span>{item.updatedAt}</span>
             </div>
           </div>
 
           <div className="order-detail-cost">
             <p className="order-detail-cost__title">Chuyển khoản</p>
-            <TapRow copyIcon label="Ngân hàng thụ hưởng" value={item.bank} />
-            <TapRow copyIcon label="Số tài khoản" value={item.account} />
+            <TapRow copyIcon label="Tên chủ tài khoản" value={item.accountHolder} />
             <TapRow copyIcon emphasis label="Nội dung" value={content} />
             <TapRow
               remain
               copyIcon
               emphasis
-              label="Số tiền"
+              label="Số yêu cầu"
               value={formatMoney(item.requestedAmount)}
               copyValue={String(item.requestedAmount)}
             />
@@ -151,17 +145,15 @@ const AdvanceDetailPage: React.FC = () => {
             <p className="drv-advance-note">{item.note || '—'}</p>
           </div>
 
-          {(qrFiles.length > 0 || cccdFiles.length > 0) && (
+          {(qrFile || cccdFiles.length > 0) && (
             <div className="order-detail-cost">
-              {qrFiles.length > 0 && (
+              {qrFile && (
                 <>
                   <p className="order-detail-cost__title">QR chuyển khoản</p>
                   <div className="drv-advance-files drv-advance-files--one">
-                    {qrFiles.map((file) => (
-                      <button key={file.label} type="button" className="drv-advance-file" onClick={() => setPreview(file)}>
-                        <img src={file.url} alt={file.label} />
-                      </button>
-                    ))}
+                    <button type="button" className="drv-advance-file" onClick={() => setPreview(qrFile)}>
+                      <img src={qrFile.url} alt={qrFile.label} />
+                    </button>
                   </div>
                 </>
               )}
@@ -181,21 +173,40 @@ const AdvanceDetailPage: React.FC = () => {
           )}
 
           {item.status === 'confirmed' && (
-            <div className="order-detail-photos">
-              <p className="order-detail-photos__title">Đã ghi nhận thành công</p>
-              <p className="order-detail-condition__desc">{formatMoney(item.actualAmount ?? item.requestedAmount)}</p>
+            <div className="order-detail-cost">
+              <p className="order-detail-cost__title">Đã tạm ứng</p>
+              <div className="order-detail-cost__row">
+                <span>Số thực chi</span>
+                <span className="drv-advance-emph">{formatMoney(item.actualAmount ?? item.requestedAmount)}</span>
+              </div>
+              <p className="order-detail-cost__title">Ủy nhiệm chi</p>
               {item.proofUrl ? (
-                <img src={item.proofUrl} alt={item.proofLabel} className="drv-advance-proof" />
+                <div className="drv-advance-files drv-advance-files--one">
+                  <button
+                    type="button"
+                    className="drv-advance-file"
+                    onClick={() => setPreview({ label: item.proofLabel || 'Ủy nhiệm chi', url: item.proofUrl })}
+                  >
+                    <img src={item.proofUrl} alt={item.proofLabel || 'Ủy nhiệm chi'} />
+                  </button>
+                </div>
               ) : (
-                <p className="order-detail-condition__desc">{item.proofLabel || 'Đã tải ảnh chuyển khoản'}</p>
+                <p className="order-detail-condition__desc">{item.proofLabel || 'Đã tải ủy nhiệm chi'}</p>
               )}
             </div>
           )}
 
           {item.status === 'rejected' && (
             <div className="order-detail-condition">
-              <p className="order-detail-condition__title">Từ chối</p>
+              <p className="order-detail-condition__title">Lý do từ chối</p>
               <p className="order-detail-condition__desc">{item.rejectReason}</p>
+            </div>
+          )}
+
+          {item.status === 'cancelled' && (
+            <div className="order-detail-condition">
+              <p className="order-detail-condition__title">Đã hủy</p>
+              <p className="order-detail-condition__desc">Người tạo đã hủy yêu cầu trên CMS.</p>
             </div>
           )}
         </div>

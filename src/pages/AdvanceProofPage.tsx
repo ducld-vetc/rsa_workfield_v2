@@ -27,7 +27,7 @@ const AdvanceProofPage: React.FC = () => {
     address: item.orderId,
     brand: '',
     model: '',
-    timestamp: item.requestedAt,
+    timestamp: item.createdAt,
     services: '',
     status: 'dang-cuu-ho',
     monthGroup: '',
@@ -41,7 +41,7 @@ const AdvanceProofPage: React.FC = () => {
       order={order}
       guide={{
         code: 'A1',
-        title: 'Ảnh chuyển khoản',
+        title: 'Ủy nhiệm chi',
         hint: 'Chụp ủy nhiệm chi hoặc chọn ảnh từ thư viện',
         overlay: 'receipt',
         progress: '1/1',
@@ -50,7 +50,7 @@ const AdvanceProofPage: React.FC = () => {
       onReserve={() => ({ close: true, guide: null })}
       onDrop={() => undefined}
       onCommit={(_shotId, dataUrl) => {
-        confirmDriverAdvance(item.id, 'Ảnh chuyển khoản', dataUrl);
+        confirmDriverAdvance(item.id, 'Ủy nhiệm chi', dataUrl);
         back();
       }}
     />
