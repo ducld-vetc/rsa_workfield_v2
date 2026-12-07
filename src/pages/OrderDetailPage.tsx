@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeftRight, Camera, ChevronLeft, ChevronRight, Clock, Flag, MapPin, Phone, Wrench } from 'lucide-react';
+import { ArrowLeftRight, Banknote, Camera, ChevronLeft, ChevronRight, Clock, Flag, MapPin, Phone, Wrench } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import MissionAssignSheet from '../components/MissionAssignSheet';
 import { ConfirmDialog } from '../components/DetailRow';
@@ -23,6 +23,8 @@ import {
 } from '../utils/orderHandler';
 import { MOCK_QUOTE_DRIVERS, MOCK_RESCUE_VEHICLES } from '../data/mockQuoteResources';
 import { rescueCameraPath, suggestedPhotoSet } from '../utils/rescueStage';
+import { PaymentSummaryCard, usePaymentsVersion } from '../components/PaymentParts';
+import { cancelPendingOfOtherDrivers, getPaymentSummary, paymentsEntry } from '../data/payments';
 
 const STATUS_VARIANT = {
   'cho-nhan': 'warning',
@@ -31,10 +33,6 @@ const STATUS_VARIANT = {
   'tu-choi': 'neutral',
   'huy-don': 'danger',
 } as const;
-
-function formatMoney(amount: number): string {
-  return `${amount.toLocaleString('vi-VN')} đ`;
-}
 
 function formatPlateDisplay(plate: string): string {
   return plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
@@ -48,11 +46,6 @@ function formatOdoKm(value?: string): string {
 
 function hasTowService(order: RescueOrder): boolean {
   return Boolean(order.towDestination) || /kéo|cẩu/i.test(order.services);
-}
-
-function getOrderTotal(order: RescueOrder): number | null {
-  if (order.estimatedTotal == null) return null;
-  return order.estimatedTotal + (order.extraCost ?? 0) + (order.vat ?? 0);
 }
 
 function getEtaLabel(order: RescueOrder): string | null {
@@ -78,6 +71,7 @@ const OrderDetailPage: React.FC = () => {
     enqueueSync,
   } = useApp();
   const order = getOrder(id ?? '');
+  usePaymentsVersion();
   const [rejectOpen, setRejectOpen] = React.useState(false);
   const [assignOpen, setAssignOpen] = React.useState(false);
   const [assignSuccess, setAssignSuccess] = React.useState<string | null>(null);
@@ -120,12 +114,14 @@ const OrderDetailPage: React.FC = () => {
   const canEditTow = !isQuoteOnly && (isPending || isActive);
   const hasRescueFooter = !isQuoteOnly && (offeredToMe || (!isAdmin && handlingMine));
   const hasAssignFooter = isQuoteOnly && canReassign;
-  const hasFooter = hasRescueFooter || hasAssignFooter || Boolean(waitingPartnerName);
+  // Đơn đã hoàn thành của tài xế vẫn còn nút Thanh toán để thu phần còn lại
+  const hasPaymentFooter =
+    !isQuoteOnly && order.status === 'hoan-thanh' && order.activeHandlerDriverId === currentDriverId;
+  const hasFooter =
+    hasRescueFooter || hasAssignFooter || hasPaymentFooter || Boolean(waitingPartnerName);
   const variant = STATUS_VARIANT[order.status];
   const showTow = hasTowService(order);
-  const orderTotal = getOrderTotal(order);
-  const remaining =
-    orderTotal != null ? Math.max(0, orderTotal - (order.depositPaid ?? 0)) : null;
+  const paymentSummary = getPaymentSummary(order);
   const towDisplay = order.towDestination?.trim() || 'Chưa có địa chỉ';
   const etaLabel = getEtaLabel(order);
   const quoteIncidentPhotos = order.quoteOrderId
@@ -173,6 +169,8 @@ const OrderDetailPage: React.FC = () => {
     const vehicle = MOCK_RESCUE_VEHICLES.find((v) => v.id === vehicleId);
     if (!driver) return;
 
+    // Đổi tài xế: hủy giao dịch PENDING của tài xế cũ, giữ SUCCESS
+    cancelPendingOfOtherDrivers(order.id, driverId);
     updateOrder(order.id, {
       ...patchAssignOrder(order, driverId, driver.name),
       delegatedToDriverPhone: driver.phone,
@@ -386,30 +384,17 @@ const OrderDetailPage: React.FC = () => {
               ))}
             </div>
 
-            <div className="order-detail-cost">
-              <p className="order-detail-cost__title">Chi phí</p>
-              {orderTotal != null ? (
-                <>
-                  <div className="order-detail-cost__row">
-                    <span>Tiền đã cọc</span>
-                    <span>{formatMoney(order.depositPaid ?? 0)}</span>
-                  </div>
-                  <div className="order-detail-cost__row">
-                    <span>Tổng tiền</span>
-                    <span>{formatMoney(orderTotal)}</span>
-                  </div>
-                  <div className="order-detail-cost__remain">
-                    <span>Còn lại</span>
-                    <span>{formatMoney(remaining ?? 0)}</span>
-                  </div>
-                </>
-              ) : (
+            {paymentSummary ? (
+              <PaymentSummaryCard summary={paymentSummary} />
+            ) : (
+              <div className="order-detail-cost">
+                <p className="order-detail-cost__title">Thanh toán</p>
                 <div className="order-detail-cost__row">
-                  <span>Chưa có báo giá</span>
+                  <span>Chưa có phí phải thu</span>
                   <span>—</span>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {waitingPartnerName && (
@@ -467,6 +452,15 @@ const OrderDetailPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  className="rescue-sheet__action-btn rescue-sheet__action-btn--icon"
+                  onClick={() => navigate(...paymentsEntry(order.id))}
+                  aria-label="Thanh toán"
+                  title="Thanh toán"
+                >
+                  <Banknote size={20} strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
                   className="grab-btn-accept rescue-sheet__action-btn--primary"
                   onClick={() => {
                     if (poorConnection) {
@@ -480,6 +474,21 @@ const OrderDetailPage: React.FC = () => {
                   }}
                 >
                   Tiếp tục cứu hộ
+                </button>
+              </div>
+            </div>
+          )}
+
+          {hasPaymentFooter && (
+            <div className="order-detail-sheet__footer">
+              <div className="rescue-sheet__actions-row">
+                <button
+                  type="button"
+                  className="grab-btn-accept rescue-sheet__action-btn--primary"
+                  onClick={() => navigate(...paymentsEntry(order.id))}
+                >
+                  <Banknote size={18} strokeWidth={1.75} />
+                  Thanh toán
                 </button>
               </div>
             </div>

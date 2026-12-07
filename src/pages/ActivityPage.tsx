@@ -1,4 +1,5 @@
 import React from 'react';
+import { cancelPendingOfOtherDrivers } from '../data/payments';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { DlsChip, FilterIcon } from '@dls/components';
@@ -163,6 +164,7 @@ const ActivityPage: React.FC<ActivityPageProps> = ({ onOpenFilter }) => {
     const order = orders.find((item) => item.id === assignId);
     if (!order) return;
 
+    cancelPendingOfOtherDrivers(order.id, driverId);
     updateOrder(assignId, {
       ...patchAssignOrder(order, driverId, driver.name),
       delegatedToDriverPhone: driver.phone,

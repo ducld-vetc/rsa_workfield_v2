@@ -1,5 +1,7 @@
 import React from 'react';
 import { Flag, MapPin, ArrowLeftRight } from 'lucide-react';
+import { PaymentStatusChip, usePaymentsVersion } from './PaymentParts';
+import { getPaymentSummary } from '../data/payments';
 import { DlsStatusBadge } from '@dls/components';
 import OrderHandlerLine from './OrderHandlerLine';
 import AddressMapLink from './AddressMapLink';
@@ -72,6 +74,9 @@ const ActivityOrderRow: React.FC<ActivityOrderRowProps> = ({
   const handlerDisplay = getHandlerDisplay(order, driverRole, currentDriverId);
   const countdownSeconds = parseCountdownSeconds(order.acceptCountdown);
   const showOfferActions = offeredToMe && (onAccept != null || onReject != null);
+  usePaymentsVersion();
+  // Chỉ đơn đã có phí phải thu mới có trạng thái thanh toán
+  const paymentSummary = getPaymentSummary(order);
 
   return (
     <article className={`grab-activity-row-card${canAssign && onAssign ? ' grab-activity-row-card--assignable' : ''}`}>
@@ -103,6 +108,11 @@ const ActivityOrderRow: React.FC<ActivityOrderRowProps> = ({
               {SERVICE_MODE_LABELS[serviceMode]}
             </span>
             <span className="grab-activity-row__services">{getServicesSummary(order)}</span>
+            {paymentSummary && (
+              <span className="grab-activity-row__payment">
+                <PaymentStatusChip status={paymentSummary.status} />
+              </span>
+            )}
           </div>
 
           <ul className="rescue-sheet__stops grab-activity-row__stops">

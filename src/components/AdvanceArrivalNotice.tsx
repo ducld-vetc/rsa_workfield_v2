@@ -10,13 +10,30 @@ import {
 
 const formatMoney = (value: number) => `${value.toLocaleString('vi-VN')} đ`;
 
+/** Chỉ hiện khi bấm nút ở bảng Demo */
+const showListeners = new Set<() => void>();
+export function showAdvanceArrivalNotice() {
+  showListeners.forEach((listener) => listener());
+}
+
 const AdvanceArrivalNotice: React.FC = () => {
   const { isLoggedIn } = useAuth();
   const navigate = useNavigate();
   useSyncExternalStore(subscribeDriverAdvances, getDriverAdvanceVersion);
   const item = listDriverAdvances().find((row) => row.status === 'pending');
-  const [pushOpen, setPushOpen] = React.useState(true);
-  const [popupOpen, setPopupOpen] = React.useState(true);
+  const [pushOpen, setPushOpen] = React.useState(false);
+  const [popupOpen, setPopupOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const open = () => {
+      setPushOpen(true);
+      setPopupOpen(true);
+    };
+    showListeners.add(open);
+    return () => {
+      showListeners.delete(open);
+    };
+  }, []);
 
   if (!isLoggedIn || !item || (!pushOpen && !popupOpen)) return null;
 

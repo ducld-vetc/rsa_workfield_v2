@@ -18,7 +18,6 @@ import ActivityPage from './pages/ActivityPage';
 import CreateRescueOrderPage from './pages/CreateRescueOrderPage';
 import CameraPage from './pages/CameraPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
-import ExtraCostsPage from './pages/ExtraCostsPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import RescuePage from './pages/RescuePage';
 import JobNavigationPage from './pages/JobNavigationPage';
@@ -30,8 +29,10 @@ import NotificationsPage from './pages/NotificationsPage';
 import OrderDetailPage from './pages/OrderDetailPage';
 import DispatchLogPage from './pages/DispatchLogPage';
 import OtpPage from './pages/OtpPage';
-import PaymentSuccessPage from './pages/PaymentSuccessPage';
-import PaymentWaitPage from './pages/PaymentWaitPage';
+import PaymentCollectPage from './pages/PaymentCollectPage';
+import PaymentDonePage from './pages/PaymentDonePage';
+import PaymentTxnSuccessPage from './pages/PaymentTxnSuccessPage';
+import PaymentTxnPage from './pages/PaymentTxnPage';
 import QuoteFormPage from './pages/QuoteFormPage';
 import QuoteListPage from './pages/QuoteListPage';
 import OnboardingPage from './pages/OnboardingPage';
@@ -261,9 +262,10 @@ const AppRoutes: React.FC = () => {
         />
         <Route path="/change-password" element={<ProtectedRoute><ChangePasswordPage /></ProtectedRoute>} />
         <Route path="/notifications/:id" element={<ProtectedRoute><NotificationDetailPage /></ProtectedRoute>} />
-        <Route path="/extra-costs/:id" element={<ProtectedRoute><ExtraCostsPage /></ProtectedRoute>} />
-        <Route path="/payment-wait/:id" element={<ProtectedRoute><PaymentWaitPage /></ProtectedRoute>} />
-        <Route path="/payment-success/:id" element={<ProtectedRoute><PaymentSuccessPage /></ProtectedRoute>} />
+        <Route path="/payments/:orderId" element={<ProtectedRoute><PaymentCollectPage /></ProtectedRoute>} />
+        <Route path="/payments/:orderId/txn/:txnId" element={<ProtectedRoute><PaymentTxnPage /></ProtectedRoute>} />
+        <Route path="/payments/:orderId/txn/:txnId/success" element={<ProtectedRoute><PaymentTxnSuccessPage /></ProtectedRoute>} />
+        <Route path="/payments/:orderId/done" element={<ProtectedRoute><PaymentDonePage /></ProtectedRoute>} />
         <Route path="/" element={<ProtectedRoute><RoleHomeRedirect /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to={isLoggedIn ? '/' : '/login'} replace />} />
       </Routes>
