@@ -8,6 +8,7 @@ import 'leaflet/dist/leaflet.css';
 import './app.css';
 import './grab-theme.css';
 import './quote-theme.css';
+import './payment.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -292,9 +292,36 @@ const RescueCameraCapture: React.FC<RescueCameraCaptureProps> = ({
       {error ? (
         <div className="rescue-camera-live__error">
           <p>{error}</p>
-          <button type="button" className="rescue-camera-live__error-btn" onClick={onClose}>
-            Đóng
-          </button>
+          <p className="rescue-camera-live__error-sub">Bạn vẫn có thể chọn ảnh có sẵn trong thư viện.</p>
+          {shownGuide && (
+            <p className="rescue-camera-live__error-guide">
+              {shownGuide.title}
+              {shownGuide.progress ? ` · ${shownGuide.progress}` : ''}
+            </p>
+          )}
+          {savedFlash && (
+            <p className="rescue-camera-live__error-saved" role="status">
+              <Check size={16} strokeWidth={2.5} /> Đã thêm ảnh
+            </p>
+          )}
+          <div className="rescue-camera-live__error-actions">
+            <button type="button" className="rescue-camera-live__error-btn" onClick={requestClose}>
+              Đóng
+            </button>
+            <button
+              type="button"
+              className="rescue-camera-live__error-btn rescue-camera-live__error-btn--primary"
+              onClick={() => fileRef.current?.click()}
+            >
+              <ImageIcon size={16} strokeWidth={2} />
+              Chọn từ thư viện
+            </button>
+          </div>
+          {queueSize > 0 && (
+            <p className="rescue-camera-live__queue" role="status">
+              Đang xử lý {queueSize} ảnh
+            </p>
+          )}
         </div>
       ) : (
         <>
@@ -343,18 +370,18 @@ const RescueCameraCapture: React.FC<RescueCameraCaptureProps> = ({
               )}
             </div>
           </div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="rescue-camera-live__file"
-            onChange={(event) => {
-              handleLibrary(event.target.files?.[0] ?? null);
-              event.target.value = '';
-            }}
-          />
         </>
       )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="rescue-camera-live__file"
+        onChange={(event) => {
+          handleLibrary(event.target.files?.[0] ?? null);
+          event.target.value = '';
+        }}
+      />
     </div>
   );
 };

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { MOCK_QUOTE_DRIVERS } from '../data/mockQuoteResources';
 import { DRIVER_ROLE_LABELS, DriverRole } from '../types';
 import { resetOnboardingDone } from '../utils/onboarding';
+import { showAdvanceArrivalNotice } from './AdvanceArrivalNotice';
 
 const ROLES: DriverRole[] = ['quote-rescue', 'quote-only', 'rescue-only', 'admin'];
 
@@ -116,6 +117,20 @@ const DemoControls: React.FC = () => {
             onClick={() => setPoorConnection(true)}
           >
             Kém
+          </button>
+        </div>
+      </div>
+
+      <div className="dm-demo-panel__block">
+        <span className="dm-demo-panel__label">Thông báo ứng tiền</span>
+        <div className="dm-demo-panel__toggle">
+          <button
+            type="button"
+            className="dm-demo-panel__pill"
+            disabled={!isLoggedIn}
+            onClick={showAdvanceArrivalNotice}
+          >
+            Hiện thông báo
           </button>
         </div>
       </div>

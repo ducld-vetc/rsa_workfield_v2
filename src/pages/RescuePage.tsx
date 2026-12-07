@@ -2,24 +2,25 @@ import React from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   Camera,
-  FileText,
   Flag,
   Headset,
   MapPin,
   Moon,
   Navigation,
   Phone,
-  Plus,
+  Banknote,
   Siren,
 } from 'lucide-react';
 import RatingSheet from '../components/RatingSheet';
 import { AcceptOdoSheet, CompleteRescueSheet, CompleteRescueInput } from '../components/RescueOdoSheet';
 import RescueMap from '../components/RescueMap';
 import AddressMapLink from '../components/AddressMapLink';
+import { useExpandSheet } from '../hooks/useExpandSheet';
 import MainShell from '../layouts/MainShell';
 import { useApp } from '../context/AppContext';
 import { DlsStatusBadge } from '@dls/components';
 import { JOB_STAGE_LABELS, JobStage, RescueOrder } from '../types';
+import { consumePendingPayment, getPaymentSummary, isCollectibleOrder, markPendingPayment, paymentsEntry } from '../data/payments';
 import { getRescueEmptyCopy, getRescueTabActiveJob, isMissionOfferedToMe } from '../utils/orderHandler';
 import {
   consumePendingRating,
@@ -70,20 +71,27 @@ function getSecondaryActions(
     icon: <Camera size={20} strokeWidth={1.75} />,
     onClick: () => navigate(rescueCameraPath(order.id, set)),
   });
-  const extraCost: SecondaryAction = {
-    label: 'Phí phát sinh',
-    icon: <Plus size={20} strokeWidth={1.75} />,
-    onClick: () => navigate(`/extra-costs/${order.id}`),
-  };
+  // Tài xế chỉ thu phần còn lại, không sửa phí. Thu được ở mọi giai đoạn.
+  // Luôn hiện để xem thanh toán; chỉ thu được khi đơn thu tại hiện trường
+  const collect: SecondaryAction[] = [{
+    label: 'Thanh toán',
+    icon: <Banknote size={20} strokeWidth={1.75} />,
+    onClick: () => navigate(...paymentsEntry(order.id)),
+  }];
 
-  if (stage === 'da-den-diem') return [camera('A', 'Xem lại bộ ảnh A')];
-  if (stage === 'dang-keo') return [camera('B', 'Xem lại bộ ảnh B'), extraCost];
-  if (stage === 'da-keo-toi') return [extraCost];
-  return [];
+  if (stage === 'da-den-diem') return [camera('A', 'Xem lại bộ ảnh A'), ...collect];
+  if (stage === 'dang-keo') return [camera('B', 'Xem lại bộ ảnh B'), ...collect];
+  return collect;
 }
 
 const RescuePage: React.FC = () => {
   const navigate = useNavigate();
+  // Vuốt sheet lên: sheet cao dần, bản đồ thu lại, mở hẳn thì vào Chi tiết đơn
+  const detailIdRef = React.useRef<string | null>(null);
+  const openDetail = React.useCallback(() => {
+    if (detailIdRef.current) navigate(`/orders/${detailIdRef.current}`);
+  }, [navigate]);
+  const sheet = useExpandSheet(openDetail);
   const {
     orders,
     updateOrder,
@@ -99,7 +107,15 @@ const RescuePage: React.FC = () => {
   const handleRating = () => setRatingOpen(false);
 
   React.useEffect(() => {
+    // Mốc nhắc sau "Hoàn thành cứu hộ": còn tiền thì mở màn thu trước, đánh giá sau
+    const payOrderId = consumePendingPayment();
+    const payOrder = payOrderId ? orders.find((o) => o.id === payOrderId) : undefined;
+    if (payOrder && (getPaymentSummary(payOrder)?.remaining ?? 0) > 0) {
+      navigate(...paymentsEntry(payOrder.id, '?from=complete'));
+      return;
+    }
     if (consumePendingRating()) setRatingOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (driverRole === 'quote-only') {
@@ -208,6 +224,7 @@ const RescuePage: React.FC = () => {
     });
     setCompleteOpen(false);
     markPendingRating();
+    if (isCollectibleOrder(activeJob)) markPendingPayment(activeJob.id);
     navigate(rescueCameraPath(activeJob.id, 'C', true));
   };
 
@@ -218,11 +235,15 @@ const RescuePage: React.FC = () => {
         ? `ETA ${activeJob.etaTime}`
         : null;
 
+  detailIdRef.current = activeJob.id;
+
   return (
     <MainShell>
-      <div className="rescue-live">
+      <div className="rescue-live" ref={sheet.containerRef}>
         <div className="rescue-live__map">
-          <RescueMap order={activeJob} />
+          <div className="rescue-live__map-inner" ref={sheet.mapRef}>
+            <RescueMap order={activeJob} />
+          </div>
           {poorConnection && (
             <p className="rescue-live__connection" role="status">
               Kết nối yếu
@@ -255,7 +276,15 @@ const RescuePage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rescue-sheet">
+        <div className="rescue-sheet rescue-sheet--swipeable" ref={sheet.sheetRef} {...sheet.sheetHandlers}>
+          <button
+            type="button"
+            className="rescue-sheet__grabber"
+            onClick={sheet.expand}
+            aria-label="Vuốt lên để xem chi tiết đơn"
+          >
+            <span aria-hidden />
+          </button>
           <div className="rescue-sheet__head">
             <div className="rescue-sheet__identity">
               <DlsStatusBadge label="Đang cứu hộ" variant="success" showDot={false} />
@@ -311,14 +340,6 @@ const RescuePage: React.FC = () => {
           </ul>
 
           <div className="rescue-sheet__actions-row">
-            <button
-              type="button"
-              className="rescue-sheet__action-btn rescue-sheet__action-btn--icon"
-              onClick={() => navigate(`/orders/${activeJob.id}`)}
-              aria-label="Chi tiết đơn"
-            >
-              <FileText size={20} strokeWidth={1.75} />
-            </button>
             {secondaryActions.map((item) => (
               <button
                 key={item.label}

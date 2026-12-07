@@ -2,6 +2,7 @@ export interface QuoteDriverOption {
   id: string;
   name: string;
   phone: string;
+  username?: string;
 }
 
 export interface RescueVehicleOption {
@@ -11,9 +12,9 @@ export interface RescueVehicleOption {
 }
 
 export const MOCK_QUOTE_DRIVERS: QuoteDriverOption[] = [
-  { id: 'd1', name: 'Nguyễn Văn Hùng', phone: '0912345678' },
-  { id: 'd2', name: 'Trần Minh Tuấn', phone: '0987654321' },
-  { id: 'd3', name: 'Lê Thị Mai', phone: '0909123456' },
+  { id: 'd1', name: 'Nguyễn Văn Hùng', phone: '0912345678', username: 'hung.nguyen' },
+  { id: 'd2', name: 'Trần Minh Tuấn', phone: '0987654321', username: 'tuan.tran' },
+  { id: 'd3', name: 'Lê Thị Mai', phone: '0909123456', username: 'mai.le' },
 ];
 
 export interface RescueStationOption {

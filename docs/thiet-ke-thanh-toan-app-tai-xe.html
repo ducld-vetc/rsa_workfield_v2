@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thanh toán app tài xế</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE work — tài liệu thiết kế luồng cho BA, dev mobile, dev backend
+   IDEA dải màn hình app như bảng storyboard Figma của Tasco DLS, đặt cạnh luật nghiệp vụ
+   PICTURE sáu màn điện thoại xếp theo thứ tự thao tác của tài xế, rồi sơ đồ điểm vào theo state đơn
+   COLOUR nền trắng, mực navy #091b37, xanh DLS #25a55e dẫn dắt, cam cảnh báo #ff8c2f
+   TYPE Be Vietnam Pro 800 cho tiêu đề, Be Vietnam Pro cho chữ
+   LAYOUT laptop: tiêu đề + kết luận trên, dải điện thoại cuộn ngang toàn chiều rộng; điện thoại: xếp dọc tiêu đề, dải, nội dung */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1524);--ink:light-dark(#091b37,#e8edf5);--mute:light-dark(#5b6472,#9aa6b8);--line:light-dark(#e3e4e6,#22324a);--soft:light-dark(#f5f6f7,#13203a);--brand:#25a55e;--brand-d:light-dark(#1a7a43,#5fd194);--brand-l:light-dark(#e8f8ee,#123a26);--warn:#ff8c2f;--warn-l:light-dark(#fff8f0,#3a2610);--red:light-dark(#da2c39,#ff6b75);--info:light-dark(#3b82f6,#7fb0ff);--info-l:light-dark(#eff6ff,#14284a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro",system-ui,-apple-system,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance}
+h2{font-size:26px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 8px;font-weight:700}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:17px;max-width:78ch}
+.meta{color:var(--mute);font-size:14px;margin-bottom:18px}
+.meta a{color:var(--brand-d)}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--soft)}
+.nav a:hover{background:var(--brand-l)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:64px}
+.ask{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:20px}
+.ask div{background:var(--brand-l);border-radius:14px;padding:14px 16px;font-size:15px}
+.ask b{display:block;margin-bottom:2px}
+.strip{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 18px}
+.shot{flex:none;width:270px;scroll-snap-align:start}
+.shot figcaption{font-size:14px;color:var(--mute);margin-top:10px}
+.shot figcaption b{color:var(--ink);display:block;font-size:15px}
+.ph{background:#fff;color:#091b37;border:8px solid #10161f;border-radius:34px;height:540px;overflow:hidden;display:flex;flex-direction:column;font-size:13px;box-shadow:0 10px 30px rgba(9,27,55,.14);position:relative}
+.sb{display:flex;justify-content:space-between;padding:8px 18px 4px;font-size:12px;font-weight:600}
+.tn{display:flex;align-items:center;gap:8px;padding:6px 14px 10px;font-weight:700;font-size:15px;border-bottom:1px solid #f0f1f2}
+.tn i{font-style:normal;font-size:18px;color:#8f9098}
+.bd{padding:12px 14px;flex:1;overflow:hidden;display:flex;flex-direction:column;gap:9px}
+.card{border:1px solid #e3e4e6;border-radius:12px;padding:10px 12px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.row span:last-child{font-weight:600;white-space:nowrap}
+.big{font-size:22px;font-weight:800;color:#091b37}
+.chip{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.c-g{background:#f2fef2;color:#1a7a43}.c-o{background:#fff8f0;color:#c25e0c}.c-x{background:#f0f1f2;color:#5b6472}.c-b{background:#eff6ff;color:#2563eb}
+.btn{display:block;text-align:center;border-radius:10px;padding:10px;font-weight:700;font-size:13px;background:#25a55e;color:#fff}
+.btn.gh{background:#fff;color:#091b37;border:1px solid #c6c8cc}
+.btn.rd{background:#fff;color:#da2c39;border:1px solid #f3c2c6}
+.btn.off{background:#e3e4e6;color:#8f9098}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ft{padding:10px 14px 14px;border-top:1px solid #f0f1f2;display:grid;gap:8px}
+.mth{display:flex;gap:10px;align-items:center;border:1px solid #e3e4e6;border-radius:12px;padding:9px 10px}
+.mth.on{border-color:#25a55e;background:#e8f8ee}
+.mth.dis{opacity:.5}
+.mth em{font-style:normal;width:30px;height:30px;border-radius:8px;background:#f5f6f7;display:grid;place-items:center;font-weight:800;font-size:11px;flex:none}
+.mth small{display:block;color:#8f9098;font-size:11px}
+.inp{border:1.5px solid #25a55e;border-radius:10px;padding:8px 10px;text-align:right;font-weight:700;font-size:16px}
+.lbl{font-size:12px;color:#5b6472}
+.warn{background:#fff8f0;color:#9a4a08;border-radius:10px;padding:8px 10px;font-size:12px}
+.txl{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:6px 0;border-bottom:1px dashed #e3e4e6}
+.dim{position:absolute;inset:0;background:rgba(9,27,55,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:8px 14px 14px;display:flex;flex-direction:column;gap:9px}
+.grab{width:36px;height:4px;border-radius:4px;background:#c6c8cc;margin:2px auto 4px}
+.qr{width:170px;height:170px;margin:4px auto;display:block}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.photos div{aspect-ratio:1;border-radius:8px;background:linear-gradient(135deg,#cfd6df,#eef1f5)}
+.photos div.add{background:#f5f6f7;border:1.5px dashed #c6c8cc;display:grid;place-items:center;color:#8f9098;font-size:20px}
+.ok{width:64px;height:64px;border-radius:50%;background:#e8f8ee;display:grid;place-items:center;margin:26px auto 6px}
+.hint{font-size:13px;color:var(--mute)}
+.fig{margin:18px 0 0}
+.fig svg{width:100%;height:auto;display:block;color:var(--ink)}
+.fig figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:80ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 4px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600;background:var(--soft)}
+td b{font-weight:600}
+td ul{margin:0;padding-left:18px}
+.y{color:var(--brand-d);font-weight:700}.n{color:var(--red);font-weight:700}.m{color:#c25e0c;font-weight:700}
+.alt{background:var(--soft)}
+.qs{counter-reset:q;display:grid;gap:12px;padding:0;margin:14px 0 0;list-style:none}
+.qs li{counter-increment:q;border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 44px;position:relative}
+.qs li::before{content:counter(q);position:absolute;left:14px;top:14px;font-weight:800;color:var(--brand-d)}
+.qs li b{display:block}
+.rec{display:inline-block;margin-top:4px;font-size:14px;background:var(--brand-l);border-radius:8px;padding:3px 8px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 1.6s ease-in-out infinite}@keyframes p{50%{opacity:.35}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:20px">
+<div class="wrap">
+<h1>Tài xế chỉ thu phần còn lại, thu xong là thành công, cùng một sổ giao dịch với CMS</h1>
+<p class="meta">Thiết kế luồng · App VETC Cứu hộ (tài xế) · 07/12/2026 · Nguồn nghiệp vụ: <a href="https://docs.vetc.com.vn/spaces/RSAC/pages/55134009">a. Thanh toán đơn cứu hộ (Toàn phần)</a> v.4 · Cập nhật theo 7 ý đã chốt</p>
+<p class="lead">App tài xế dùng lại mô hình của CMS nhưng chỉ cho nghĩa vụ <b>FINAL</b> (phần còn lại): một nghĩa vụ chia nhiều giao dịch <b>payment_transaction</b>, nhiều phương thức (Đẩy App, QR, Tiền mặt). Cọc chỉ phát sinh và chỉ thu trên CMS; app hiện số cọc để tài xế biết, không có nút thu. Tài xế không sửa phí. Tài xế xác nhận tiền mặt là giao dịch SUCCESS ngay, không cần OSA duyệt. Mọi giao dịch tạo từ app có payment_source = <b>DRIVER_APP</b>.</p>
+<div class="ask">
+<div><b>Thu bất cứ lúc nào</b>Nút "Thu tiền còn lại" bật từ khi nhận đơn, không cần hoàn thành cứu hộ. App nhắc thêm một lần sau "Hoàn thành cứu hộ".</div>
+<div><b>Tiền mặt tự chốt</b>Tài xế xác nhận → SUCCESS, khách nhận SMS ngay. Ảnh bằng chứng bắt buộc, lưu confirmed_by để đối soát.</div>
+<div><b>Đổi tài xế</b>Hệ thống hủy mọi giao dịch PENDING của tài xế cũ. Giao dịch SUCCESS giữ nguyên.</div>
+</div>
+</div>
+</header>
+
+<nav class="nav" aria-label="Mục lục">
+<a href="#man-hinh">Màn hình</a><a href="#diem-vao">Điểm vào</a><a href="#phan-quyen">Phân quyền</a><a href="#quy-tac">Quy tắc</a><a href="#tinh-huong">Tình huống</a><a href="#api">API</a><a href="#du-lieu">Dữ liệu</a><a href="#cau-hoi">Đã chốt</a>
+</nav>
+
+<section class="band" id="man-hinh">
+<div class="wrap">
+<h2>Sáu màn theo thứ tự thao tác</h2>
+<p class="hint">Số liệu mẫu: phí phải thu 1.850.000 đ, cọc 300.000 đ OSA đã thu trên CMS, phần còn lại 1.550.000 đ chia QR 1.000.000 đ và tiền mặt 550.000 đ. Cuộn ngang để xem hết.</p>
+<div class="strip" id="strip">
+
+<figure class="shot"><div class="ph">
+<div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div>
+<div class="tn"><i>‹</i>RSA-2612-0418</div>
+<div class="bd">
+<div class="card" style="background:#e8f8ee;border-color:#cdeedb"><div class="row"><span>Đang thực hiện</span><span class="chip c-o">Thanh toán một phần</span></div></div>
+<div class="card">
+<div class="row"><span style="font-weight:700">Thanh toán</span><span style="color:#25a55e">Lịch sử (3) ›</span></div>
+<div class="row"><span>Phí phải thu</span><span>1.850.000 đ</span></div>
+<div class="row"><span>Tiền cọc</span><span>300.000 đ <span class="chip c-g">Đã cọc</span></span></div>
+<div class="row"><span>Đã thanh toán</span><span>300.000 đ</span></div>
+<div class="row"><span>Đang chờ</span><span style="color:#c25e0c">0 đ</span></div>
+<div class="row" style="border-top:1px solid #f0f1f2;margin-top:4px;padding-top:7px"><span style="font-weight:700">Còn lại</span><span class="big">1.550.000 đ</span></div>
+</div>
+<span class="btn">Thu tiền còn lại</span>
+<p class="lbl" style="margin:0">Tiền hoàn chỉ hiện khi &gt; 0. Tài xế không hoàn tại chỗ.</p>
+</div>
+<div class="ft"><span class="btn gh">Hoàn thành cứu hộ</span></div>
+</div><figcaption><b>A. Khối Thanh toán trên nhiệm vụ</b>Thay khối "Chi phí" hiện tại. Tiền cọc chỉ đọc, không có nút thu cọc. Chỉ hiện với đơn lẻ, khách cá nhân.</figcaption></figure>
+
+<figure class="shot"><div class="ph">
+<div class="sb"><span>9:42</span><span>5G ▮▮▮</span></div>
+<div class="tn"><i>‹</i>RSA-2612-0418</div>
+<div class="dim"></div>
+<div class="sheet">
+<div class="grab"></div>
+<div style="font-weight:800;font-size:15px">Thu tiền còn lại</div>
+<div><div class="lbl">Số còn phải thu</div><div class="big">1.550.000 đ</div></div>
+<div><div class="lbl">Số tiền giao dịch *</div><div class="inp">1.000.000</div></div>
+<div class="lbl">Mỗi phương thức một dòng đang chờ. Có thể chia nhiều phương thức.</div>
+<div class="mth"><em>App</em><div><b>Đẩy lên App VETC</b><small>KH thanh toán ví / thẻ trên app</small></div></div>
+<div class="mth on"><em>QR</em><div><b>Mã QR</b><small>KH quét bằng app ngân hàng</small></div></div>
+<div class="mth"><em>₫</em><div><b>Tiền mặt</b><small>Thu trực tiếp, chụp ảnh</small></div></div>
+<div class="lbl" style="margin-top:2px">Giao dịch của phần còn lại</div>
+<div class="txl"><span>Chưa có giao dịch</span><span></span></div>
+</div>
+</div><figcaption><b>B. Sheet tạo giao dịch</b>Mặc định = số còn phải thu trên modal (đã trừ dòng đang chờ). Nhập nhỏ hơn để chia.</figcaption></figure>
+
+<figure class="shot"><div class="ph">
+<div class="sb"><span>9:42</span><span>5G ▮▮▮</span></div>
+<div class="tn"><i>‹</i>Mã QR · Còn lại</div>
+<div class="bd" style="text-align:center">
+<div><span class="chip c-o pulse">Đang chờ</span></div>
+<svg class="qr" id="qr" viewBox="0 0 29 29" role="img" aria-label="Mã QR mẫu"></svg>
+<div class="big">1.000.000 đ</div>
+<div class="lbl">Đưa màn hình cho khách quét. Mã hết hạn sau <b>14:32</b></div>
+<div class="lbl">Tự cập nhật khi khách trả xong · Kiểm tra lần cuối 9:42 — Chưa thanh toán</div>
+</div>
+<div class="ft"><span class="btn gh">Kiểm tra trạng thái</span><div class="two"><span class="btn rd">Hủy giao dịch</span><span class="btn gh">Đóng</span></div></div>
+</div><figcaption><b>C. QR toàn màn hình</b>Tăng độ sáng, giữ màn hình sáng. Hết hạn thì nút đổi thành "Tạo lại mã".</figcaption></figure>
+
+<figure class="shot"><div class="ph">
+<div class="sb"><span>9:43</span><span>5G ▮▮▮</span></div>
+<div class="tn"><i>‹</i>Đẩy App · Còn lại</div>
+<div class="bd">
+<div style="text-align:center"><span class="chip c-o">Đang chờ</span><div class="big" style="margin-top:6px">550.000 đ</div></div>
+<div class="card"><b>Đã đẩy thanh toán cho khách hàng</b><div class="row"><span>App VETC của</span><span>090***4321</span></div><div class="row"><span>Thời điểm đẩy</span><span>09:43</span></div></div>
+<div class="warn">Khách không nhận được thông báo? Bấm Đẩy lại sau 60 giây, hoặc hủy để chuyển sang QR.</div>
+<div class="lbl">Kiểm tra lần cuối 09:44 — Chưa thanh toán</div>
+</div>
+<div class="ft"><div class="two"><span class="btn gh">Đẩy lại (42s)</span><span class="btn gh">Kiểm tra</span></div><span class="btn rd">Hủy giao dịch</span></div>
+</div><figcaption><b>D. Đẩy App</b>Đẩy lại không tạo giao dịch mới. Số điện thoại che giữa.</figcaption></figure>
+
+<figure class="shot"><div class="ph">
+<div class="sb"><span>9:45</span><span>5G ▮▮▮</span></div>
+<div class="tn"><i>‹</i>Tiền mặt · Còn lại</div>
+<div class="bd">
+<div style="text-align:center"><span class="chip c-o">Đang chờ</span><div class="big" style="margin-top:6px">550.000 đ</div></div>
+<b>Xác nhận thu tiền mặt từ khách hàng</b>
+<div class="lbl">Ảnh bằng chứng thanh toán * (2/5)</div>
+<div class="photos"><div></div><div></div><div class="add">+</div></div>
+<div class="warn">Bấm xác nhận nghĩa là bạn đã cầm đủ 550.000 đ. Giao dịch thành công ngay, không chờ tổng đài duyệt.</div>
+</div>
+<div class="ft"><span class="btn">Xác nhận đã thu 550.000 đ</span><span class="btn rd">Hủy giao dịch</span></div>
+</div><figcaption><b>E. Tiền mặt</b>Ảnh bắt buộc với tài xế (CMS thì không). Xác nhận hỏi lại một lần, rồi giao dịch SUCCESS ngay.</figcaption></figure>
+
+<figure class="shot"><div class="ph">
+<div class="sb"><span>9:47</span><span>5G ▮▮▮</span></div>
+<div class="tn"><i>‹</i>RSA-2612-0418</div>
+<div class="bd" style="text-align:center">
+<div class="ok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#25a55e" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<div style="font-weight:800;font-size:17px">Đã thu đủ phần còn lại</div>
+<div class="lbl">Khách đã nhận SMS và thông báo app</div>
+<div class="card" style="text-align:left">
+<div class="txl"><span>Còn lại · QR</span><span>1.000.000 <span class="chip c-g">Thành công</span></span></div>
+<div class="txl"><span>Còn lại · Tiền mặt</span><span>550.000 <span class="chip c-g">Thành công</span></span></div>
+<div class="txl" style="border:0"><span>Cọc · QR (CMS)</span><span>300.000 <span class="chip c-g">Thành công</span></span></div>
+</div>
+<div class="row"><span>Trạng thái đơn</span><span class="chip c-g">Đã thanh toán</span></div>
+</div>
+<div class="ft"><span class="btn">Đánh giá khách hàng</span></div>
+</div><figcaption><b>F. Kết quả</b>Chỉ hiện khi nghĩa vụ vừa đủ (đúng điều kiện gửi tin mục 11). Sau đó mới tới Đánh giá.</figcaption></figure>
+
+</div>
+<p class="note">Mockup theo Tasco DLS v1.2 của rsa-driver-mobile (xanh #25a55e, mực #091b37). Mã QR là hình minh họa.</p>
+</div>
+</section>
+
+<section class="band alt" id="diem-vao">
+<div class="wrap">
+<h2>Thu phần còn lại mở từ khi nhận đơn, app nhắc thêm sau "Hoàn thành cứu hộ"</h2>
+<p>Nút "Thu tiền còn lại" trên khối A bật suốt thời gian tài xế giữ đơn, miễn còn tiền phải thu. Không cần chờ hoàn thành cứu hộ. Ngoài ra app chủ động mở luồng thu ở một mốc.</p>
+<figure class="fig">
+<div class="scroll"><svg viewBox="0 0 1000 164" role="img" aria-label="Sơ đồ: state đơn từ WAITING_DRIVER_ACCEPT đến COMPLETED, cửa sổ thu phần còn lại và mốc nhắc sau khi tài xế hoàn thành" style="min-width:760px">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="12.5" fill="currentColor" font-family="inherit">
+<g id="states"></g>
+<rect x="190" y="118" width="798" height="34" rx="8" fill="#3b82f6" opacity=".16"/>
+<text x="204" y="140" font-weight="700">Thu phần còn lại (FINAL) — nút bật khi còn tiền phải thu, không cần hoàn thành cứu hộ</text>
+<g font-weight="800" font-size="12" text-anchor="middle"><circle cx="668" cy="20" r="11" fill="#ff8c2f"/><text x="668" y="24" fill="#fff">!</text></g>
+</g>
+</svg></div>
+<figcaption>Mốc nhắc (cam): gửi sheet "Hoàn thành cứu hộ" mà còn tiền phải thu → mở thẳng sheet B. Tài xế có thể chọn "Khách trả sau", đơn giữ PARTIALLY_PAID để OSA theo dõi. Tài xế không có mốc thu cọc.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="phan-quyen">
+<div class="wrap">
+<h2>Tài xế chỉ thu phần còn lại, không chạm vào phí và cọc</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Thao tác</th><th>OSA / Admin (CMS)</th><th>Tài xế (App)</th><th>Ghi chú cho app</th></tr></thead>
+<tbody>
+<tr><td>Xem số tiền, trạng thái, lịch sử giao dịch</td><td class="y">Có</td><td class="y">Có</td><td>Chỉ tài xế đang được gán đơn. Đơn gói hoặc khách doanh nghiệp: hiện "Đơn không thu tiền tại hiện trường"</td></tr>
+<tr><td>Sửa phí phải thu (billable_total_amount)</td><td class="y">Có</td><td class="n">Không</td><td>Phí do OSA/Admin chốt trên CMS. App chỉ đọc</td></tr>
+<tr><td>Sửa số cọc (partialDeposit)</td><td class="y">Có</td><td class="n">Không</td><td>Cọc chỉ phát sinh trên CMS</td></tr>
+<tr><td>Thu cọc (DEPOSIT)</td><td class="y">Có</td><td class="n">Không</td><td>App hiện số cọc và trạng thái để tài xế biết. API tài xế từ chối paymentType khác FINAL</td></tr>
+<tr><td>Tạo giao dịch QR (FINAL)</td><td class="y">Có</td><td class="y">Có</td><td>Cần SĐT và biển số trên đơn (rule 9)</td></tr>
+<tr><td>Tạo giao dịch Đẩy App (FINAL), Đẩy lại</td><td class="y">Có</td><td class="y">Có</td><td>Đẩy lại có đếm ngược 60 giây</td></tr>
+<tr><td>Tạo và xác nhận tiền mặt</td><td class="y">Có</td><td class="y">Có</td><td>Xác nhận là SUCCESS ngay, không cần OSA duyệt. Ảnh bắt buộc ít nhất 1. Chỉ xác nhận dòng do chính mình tạo</td></tr>
+<tr><td>Hủy giao dịch đang chờ</td><td class="y">Mọi dòng</td><td class="m">Dòng của mình</td><td>Dòng do OSA tạo: chỉ xem, có nhãn "Tạo bởi tổng đài"</td></tr>
+<tr><td>Kiểm tra trạng thái</td><td class="y">Có</td><td class="y">Có</td><td>QR hỏi Ecom, Đẩy App đọc trạng thái đang lưu</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="band alt" id="quy-tac">
+<div class="wrap">
+<h2>Quy tắc nghiệp vụ giữ nguyên như tài liệu, app chỉ phản ánh lên màn</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Quy tắc (mục tài liệu)</th><th>App hiển thị</th></tr></thead>
+<tbody>
+<tr><td>Số còn phải thu trên modal = total_amount nghĩa vụ đang mở − tổng amount PENDING và SUCCESS (10.2)</td><td>Hiện ở đầu sheet B. Bằng 0 thì ẩn ô nhập và ba phương thức, hiện "Đã gán hết số còn phải thu. Hủy giao dịch đang chờ nếu muốn tạo dòng khác."</td></tr>
+<tr><td>Số tiền &gt; 0 và ≤ số còn phải thu (5)</td><td>Lỗi dưới ô: "Nhập số tiền thanh toán lớn hơn 0" / "Số tiền không được lớn hơn số còn phải thu". Bàn phím số, tự chèn dấu chấm nghìn</td></tr>
+<tr><td>Cùng phương thức chỉ một dòng PENDING (5, rule 8)</td><td>Phương thức đó mờ, dòng phụ "Đang có giao dịch chờ · Xem". Bấm vào mở đúng giao dịch đó</td></tr>
+<tr><td>Tiền mặt: xác nhận đổi PENDING → SUCCESS, đủ thì đóng nghĩa vụ (5.3)</td><td>Tài xế xác nhận là đủ. Khác tài liệu hiện tại (chỉ OSA/Admin xác nhận) → cần cập nhật mục 5.3 và 10.3</td></tr>
+<tr><td>Thu còn lại khi cọc chưa đủ (rule 4, 5)</td><td>Hộp xác nhận "Số tiền cọc còn thiếu sẽ dồn sang phần còn lại. Các giao dịch cọc đang chờ sẽ bị hủy." Hủy bỏ / Tiếp tục. Tài xế không thu cọc nên luôn đi nhánh này khi cọc còn thiếu</td></tr>
+<tr><td>QR cùng số còn hạn thì trả lại dòng cũ; hết hạn thì tạo lại QR trên cùng mã đơn Ecom (rule 6, 7)</td><td>Mở lại màn C với mã cũ. Hết hạn: nút "Tạo lại mã", không sinh dòng mới</td></tr>
+<tr><td>Thiếu SĐT hoặc biển số thì từ chối QR, Đẩy App (rule 9)</td><td>Hai phương thức mờ, dòng phụ "Đơn thiếu SĐT / biển số. Liên hệ tổng đài"</td></tr>
+<tr><td>Đổi phí hoặc chọn NCC tự động hủy mọi giao dịch PENDING (6, 9)</td><td>Nhận sự kiện → banner cam "Phí đơn đã thay đổi. Giao dịch đang chờ đã bị hủy." Màn C/D/E đang mở chuyển sang "Đã hủy", nút về khối A</td></tr>
+<tr><td>Thông báo chỉ bắn khi nghĩa vụ vừa đủ (11)</td><td>Màn F chỉ hiện khi nhận sự kiện nghĩa vụ chuyển SUCCESS. Một dòng thành công mà chưa đủ: toast "Đã nhận 1.000.000 đ. Còn 550.000 đ"</td></tr>
+<tr><td>Thu vượt ghi refund_amount, không hoàn tự động (9)</td><td>Dòng "Tiền hoàn" trên khối A, kèm câu "Tổng đài sẽ hoàn cho khách". Tài xế không trả tiền thừa</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="tinh-huong">
+<div class="wrap">
+<h2>Tình huống ngoài hiện trường cần xử lý riêng trên app</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Tình huống</th><th>Xử lý</th></tr></thead>
+<tbody>
+<tr><td>Khách không cài App VETC hoặc không nhận thông báo</td><td>Màn D gợi ý hủy và chuyển QR. Hủy xong quay về sheet B, số tiền điền sẵn bằng dòng vừa hủy</td></tr>
+<tr><td>Khách trả một phần QR, một phần tiền mặt</td><td>Tạo QR với số nhỏ hơn, đóng màn C, quay lại sheet B tạo tiếp tiền mặt với số còn lại. Danh sách dưới sheet B hiện cả hai dòng</td></tr>
+<tr><td>Mất mạng khi bấm xác nhận tiền mặt</td><td>Gửi kèm idempotency key. Nút chuyển "Đang gửi…", tự thử lại khi có mạng. Ảnh tải lên trước, xác nhận sau</td></tr>
+<tr><td>QR hết hạn khi khách đang mở app ngân hàng</td><td>Đếm ngược trên màn C. Hết giờ thì làm mờ mã, hiện "Tạo lại mã"</td></tr>
+<tr><td>Khách đã trả nhưng app chưa nhận sự kiện</td><td>Màn C, D tự hỏi lại mỗi 5 giây trong 10 phút đầu, sau đó dừng và để nút "Kiểm tra trạng thái"</td></tr>
+<tr><td>OSA hủy hoặc xác nhận một giao dịch trong lúc tài xế đang xem</td><td>Màn chi tiết cập nhật theo sự kiện, khóa các nút, hiện người thao tác "Tổng đài đã hủy lúc 09:50"</td></tr>
+<tr><td>Đổi tài xế (phân công lại)</td><td>Hệ thống hủy mọi giao dịch PENDING có created_by = tài xế cũ, theo mục 7 (QR và Đẩy App hủy Ecom trước). Giao dịch SUCCESS giữ nguyên, vẫn tính vào Đã thanh toán. Tài xế cũ nhận sự kiện, màn đang mở chuyển "Đã hủy do đổi tài xế". Tài xế mới thấy lịch sử và tạo giao dịch mới</td></tr>
+</tbody></table></div>
+<p class="hint">Luồng mock hiện có <code>/extra-costs/:id → /payment-wait/:id → /payment-success/:id</code> bỏ khỏi luồng thanh toán: tài xế không sửa chi phí, nút "Gửi yêu cầu thanh toán" không còn. Màn C/D/E thay PaymentWaitPage, màn F thay PaymentSuccessPage.</p>
+</div>
+</section>
+
+<section class="band alt" id="api">
+<div class="wrap">
+<h2>Bảy API cho app, dùng chung logic backend với CMS</h2>
+<p>Backend tái dùng service khởi tạo, hủy, xác nhận của CMS; lớp API tài xế thêm kiểm tra đơn đang gán cho tài xế và quyền theo người tạo.</p>
+<div class="scroll"><table>
+<thead><tr><th>API</th><th>Dùng ở</th><th>Ghi chú</th></tr></thead>
+<tbody>
+<tr><td><code>GET /driver/rescue-orders/{id}/payment-summary</code></td><td>A</td><td>Phí phải thu, tiền cọc và trạng thái cọc (chỉ đọc), đã thanh toán, đang chờ, còn lại, tiền hoàn, payment_status, cờ canCollect và lý do tắt</td></tr>
+<tr><td><code>GET /driver/rescue-orders/{id}/payment-transactions</code></td><td>A, B</td><td>Mọi dòng FINAL (PENDING, SUCCESS, CANCELLED, FAILED), dòng mới trên, kèm createdByType</td></tr>
+<tr><td><code>POST /driver/rescue-orders/{id}/payment-transactions</code></td><td>B</td><td>Body: method (PUSH_ORDER, QRCODE, CASH), amount, idempotencyKey, skipDeposit. paymentType cố định FINAL. Ghi payment_source = DRIVER_APP, created_by = tài xế. Trả về giao dịch, có qrCode và qrExpireAt nếu là QR</td></tr>
+<tr><td><code>GET /driver/payment-transactions/{txnId}</code></td><td>C, D, E</td><td>Chi tiết một dòng</td></tr>
+<tr><td><code>POST /driver/payment-transactions/{txnId}/check-status</code></td><td>C, D</td><td>QR gọi Ecom; Đẩy App đọc DB. Trả lastCheckedAt</td></tr>
+<tr><td><code>POST /driver/payment-transactions/{txnId}/resend</code></td><td>D</td><td>Chặn dưới 60 giây kể từ lần đẩy trước</td></tr>
+<tr><td><code>POST /driver/payment-transactions/{txnId}/cancel</code>, <code>/files</code>, <code>/cash-confirm</code></td><td>C, D, E</td><td>Hủy theo mục 7. Files ghi rescue_order_file CASH_CONFIRM_FINAL. Cash-confirm từ chối khi chưa có ảnh, thành công thì SUCCESS ngay và ghi confirmed_by</td></tr>
+</tbody></table></div>
+<h3>Sự kiện đẩy về app</h3>
+<p>Một sự kiện dữ liệu (socket hoặc data push) <b>PAYMENT_TXN_UPDATED</b> mang orderId, txnId, state, paymentType, obligationState. App làm mới khối A và màn đang mở. Thêm một mẫu thông báo APP cho tài xế: <b>RO_PAYMENT_COMPLETED_DRIVER</b>, bắn cùng điều kiện mục 11. Khi đổi tài xế, gửi PAYMENT_TXN_UPDATED với lý do DRIVER_REASSIGNED cho tài xế cũ.</p>
+</div>
+</section>
+
+<section class="band" id="du-lieu">
+<div class="wrap">
+<h2>Ba thay đổi dữ liệu để đối soát được giao dịch của tài xế</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Bảng</th><th>Trường</th><th>Đề xuất</th></tr></thead>
+<tbody>
+<tr><td>payment_transaction</td><td>payment_source</td><td>Thêm giá trị DRIVER_APP cho mọi giao dịch tạo từ app (QR, Đẩy App, Tiền mặt). Phân biệt phương thức bằng payment_method. Lưu ý backend: Đẩy App từ app có payment_method trống tới callback, nên callback và hiển thị không được dựa vào payment_source = PUSH_ORDER để nhận diện Đẩy App</td></tr>
+<tr><td>payment_transaction</td><td>created_by, created_by_type</td><td>created_by_type: OSA, ADMIN, DRIVER. Dùng cho quyền hủy, nhãn "Tạo bởi tổng đài" và tìm giao dịch cần hủy khi đổi tài xế</td></tr>
+<tr><td>payment_transaction</td><td>confirmed_by, confirmed_at</td><td>Người và thời điểm xác nhận tiền mặt. Dùng cho đối soát tiền tài xế đang giữ với nhà cung cấp</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="band alt" id="cau-hoi">
+<div class="wrap">
+<h2>Đã chốt ngày 07/12/2026</h2>
+<ol class="qs">
+<li><b>Tài xế chỉ thu FINAL</b>API tài xế cố định paymentType = FINAL.</li>
+<li><b>Tài xế không sửa chi phí, chỉ thu tiền</b>Phí và cọc chỉ đọc trên app.</li>
+<li><b>Tài xế thu tiền mặt thành công là xong</b>Không cần OSA xác nhận. Ảnh bằng chứng bắt buộc.</li>
+<li><b>Cọc chỉ phát sinh và chỉ thu trên CMS</b>App không có nút và mốc thu cọc.</li>
+<li><b>payment_source = DRIVER_APP</b>Cho mọi giao dịch tạo từ app.</li>
+<li><b>Đổi tài xế thì hủy giao dịch PENDING của tài xế cũ</b>Giao dịch SUCCESS không hủy.</li>
+<li><b>Không cần hoàn thành cứu hộ vẫn thu được</b>Theo nhánh này của mục 10.1. Dòng "chỉ bật khi status = COMPLETED" trong tài liệu cần sửa lại.</li>
+</ol>
+<p class="hint" style="margin-top:16px">Cần cập nhật tài liệu Confluence: mục 5.3 và 10.3 (tài xế xác nhận tiền mặt), bảng giá trị payment_source (thêm DRIVER_APP), mục 6 (đổi tài xế hủy giao dịch PENDING), mục 10.1 (bỏ điều kiện COMPLETED).</p>
+</div>
+</section>
+
+<script>
+{
+  const q = document.getElementById('qr');
+  let s = 20261207, cells = '';
+  const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#091b37"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#091b37"/>`;
+  const inF = (x, y) => (x < 8 && y < 8) || (x > 20 && y < 8) || (x < 8 && y > 20);
+  for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) if (!inF(x, y) && rnd() > .52) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  q.innerHTML = `<rect width="29" height="29" fill="#fff"/><g fill="#091b37">${cells}</g>${finder(0,0)}${finder(22,0)}${finder(0,22)}`;
+
+  const st = ['WAITING_DRIVER_ACCEPT','DRIVER_ON_THE_WAY','RESCUE_IN_PROGRESS','RESCUE_MOVE_TO_TOWING_POINT','RESCUE_COMPLETED_BY_DRIVER','COMPLETED'];
+  const short = ['Chờ nhận','Đang tới','Đang cứu hộ','Đang kéo xe','TX hoàn thành','Hoàn thành'];
+  const xs = [30, 190, 352, 510, 668, 830];
+  let g = '';
+  st.forEach((n, i) => {
+    g += `<rect x="${xs[i]}" y="20" width="150" height="58" rx="10" fill="none" stroke="currentColor" stroke-opacity=".35"/>`;
+    g += `<text x="${xs[i]+12}" y="44" font-weight="700">${short[i]}</text><text x="${xs[i]+12}" y="64" font-size="9" opacity=".7">${n}</text>`;
+    if (i < st.length - 1) g += `<line x1="${xs[i]+152}" y1="49" x2="${xs[i+1]-3}" y2="49" stroke="currentColor" marker-end="url(#ar)"/>`;
+    g += `<line x1="${xs[i]+75}" y1="80" x2="${xs[i]+75}" y2="112" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 3"/>`;
+  });
+  document.getElementById('states').innerHTML = g;
+}
+</script>
+</body>
+</html>

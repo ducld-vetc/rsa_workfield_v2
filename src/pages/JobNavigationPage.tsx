@@ -1,5 +1,5 @@
 import React from 'react';
-import { Camera, MapPin, Navigation, Phone, Plus } from 'lucide-react';
+import { Banknote, Camera, MapPin, Navigation, Phone } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import RatingSheet from '../components/RatingSheet';
 import { AcceptOdoSheet, CompleteRescueSheet, CompleteRescueInput } from '../components/RescueOdoSheet';
@@ -7,6 +7,7 @@ import AddressMapLink from '../components/AddressMapLink';
 import { useApp } from '../context/AppContext';
 import { DlsHomeIndicator } from '@dls/components';
 import { JOB_STAGE_LABELS } from '../types';
+import { isCollectibleOrder, markPendingPayment, paymentsEntry } from '../data/payments';
 import {
   getStageAction,
   isProcessSetComplete,
@@ -71,6 +72,7 @@ const JobNavigationPage: React.FC = () => {
     });
     setCompleteOpen(false);
     markPendingRating();
+    if (isCollectibleOrder(order)) markPendingPayment(order.id);
     navigate(rescueCameraPath(order.id, 'C', true));
   };
 
@@ -146,9 +148,9 @@ const JobNavigationPage: React.FC = () => {
             <Camera size={20} />
             <span>Ảnh</span>
           </button>
-          <button type="button" className="grab-job-action" onClick={() => navigate(`/extra-costs/${order.id}`)}>
-            <Plus size={20} />
-            <span>Phí PS</span>
+          <button type="button" className="grab-job-action" onClick={() => navigate(...paymentsEntry(order.id))}>
+            <Banknote size={20} />
+            <span>Thanh toán</span>
           </button>
           <button type="button" className="grab-job-action">
             <Phone size={20} />

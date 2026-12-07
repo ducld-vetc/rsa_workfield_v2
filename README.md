@@ -66,3 +66,7 @@ rsa-driver-mobile/
 | TX0010 | sheet | Lý do từ chối |
 | TX0011 | sheet | Đánh giá |
 | TX0013 | `/settings` | Cài đặt |
+| — | `/payments/:orderId` | Thu tiền còn lại (FINAL) |
+| — | `/payments/:orderId/txn/:txnId` | Giao dịch QR / Ứng dụng VETC / Tiền mặt |
+| — | `/payments/:orderId/txn/:txnId/success` | Thanh toán thành công |
+| — | `/payments/:orderId/done` | Đã thu đủ |
