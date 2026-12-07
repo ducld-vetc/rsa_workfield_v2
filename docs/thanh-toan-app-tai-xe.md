@@ -16,15 +16,21 @@ Trang thiết kế chi tiết: [thiet-ke-thanh-toan-app-tai-xe.html](thiet-ke-th
   Cọc chỉ phát sinh và được thu trên CMS/admin.
 - Tài xế không sửa phí, không sửa cọc.
   Tài xế chỉ thu tiền.
-- Mọi giao dịch tạo từ app tài xế có `payment_source = DRIVER_APP`.
+- `payment_source`: Đẩy sang App VETC thanh toán là `PUSH_ORDER`.
+  Các trường hợp còn lại tạo từ app tài xế (Mã QR, Tiền mặt) là `DRIVER_APP`.
+  `payment_method` giữ như CMS.
 - Xác nhận tiền mặt → giao dịch SUCCESS ngay.
   Không cần OSA duyệt.
 - Không cần hoàn thành cứu hộ mới thu được.
   Đơn có phí phải thu là thu được.
 - Một đơn tạo được nhiều giao dịch, kể cả nhiều giao dịch cùng phương thức (ví dụ 2 mã QR).
   Giới hạn duy nhất: tổng các giao dịch đang chờ không vượt số còn phải thu.
-- Đổi tài xế → hủy các giao dịch PENDING của tài xế cũ.
-  Giao dịch SUCCESS giữ nguyên.
+- Đổi tài xế → giữ nguyên mọi giao dịch của tài xế cũ, cả PENDING và SUCCESS.
+  Tài xế mới thấy số Đang chờ, nhưng không thấy và không hủy được dòng của tài xế cũ.
+  OSA, Admin hủy dòng đó trên CMS nếu cần.
+- Còn cọc PENDING khi tài xế thu phần còn lại → hệ thống tự hủy các giao dịch cọc đang chờ (mục 5 #5 tài liệu CMS), không hỏi tài xế.
+  Phần cọc chưa thu dồn sang phần còn lại.
+- Người tạo, người xác nhận giao dịch lưu ở `created_by`, `updated_by` của `payment_transaction`.
 
 ### Ai được thu
 
@@ -257,7 +263,7 @@ Hook dùng chung: `src/hooks/useExpandSheet.ts`.
 | `paymentType` | `DEPOSIT` / `FINAL` |
 | `kind` | `PUSH_ORDER` / `QRCODE` / `CASH` |
 | `amount`, `state` | Số tiền, trạng thái |
-| `paymentSource` | `CMS` / `DRIVER_APP` |
+| `paymentSource` | `CMS` / `PUSH_ORDER` / `DRIVER_APP` |
 | `paymentMethod` | Cách khách trả thực tế: `QRCODE` / `CASH` / `EWALLET` / `CREDIT_CARD` |
 | `createdAt`, `createdByType`, `createdById`, `createdByName` | Thời gian và người tạo (`OSA` / `DRIVER`) |
 | `qrCode`, `qrExpireAt` | Mã QR và hạn |

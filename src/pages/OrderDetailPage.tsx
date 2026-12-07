@@ -24,7 +24,7 @@ import {
 import { MOCK_QUOTE_DRIVERS, MOCK_RESCUE_VEHICLES } from '../data/mockQuoteResources';
 import { rescueCameraPath, suggestedPhotoSet } from '../utils/rescueStage';
 import { PaymentSummaryCard, usePaymentsVersion } from '../components/PaymentParts';
-import { cancelPendingOfOtherDrivers, getPaymentSummary, paymentsEntry } from '../data/payments';
+import { getPaymentSummary, paymentsEntry } from '../data/payments';
 
 const STATUS_VARIANT = {
   'cho-nhan': 'warning',
@@ -169,8 +169,7 @@ const OrderDetailPage: React.FC = () => {
     const vehicle = MOCK_RESCUE_VEHICLES.find((v) => v.id === vehicleId);
     if (!driver) return;
 
-    // Đổi tài xế: hủy giao dịch PENDING của tài xế cũ, giữ SUCCESS
-    cancelPendingOfOtherDrivers(order.id, driverId);
+    // Đổi tài xế: giữ nguyên giao dịch của tài xế cũ
     updateOrder(order.id, {
       ...patchAssignOrder(order, driverId, driver.name),
       delegatedToDriverPhone: driver.phone,
