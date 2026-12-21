@@ -37,6 +37,7 @@ import QuoteFormPage from './pages/QuoteFormPage';
 import QuoteListPage from './pages/QuoteListPage';
 import OnboardingPage from './pages/OnboardingPage';
 import RegisterQuickServicePage from './pages/RegisterQuickServicePage';
+import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
 import StaffDetailPage from './pages/StaffDetailPage';
 import StaffManagementPage from './pages/StaffManagementPage';
@@ -212,6 +213,7 @@ const AppRoutes: React.FC = () => {
             </ProtectedRoute>
           }
         />
+        <Route path="/settings/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route
           path="/settings/vehicles"
           element={

@@ -21,7 +21,8 @@ export const DlsTextField: React.FC<{
   type?: 'text' | 'password';
   required?: boolean;
   error?: string;
-}> = ({ label, value, onChange, placeholder, type = 'text', required, error }) => {
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+}> = ({ label, value, onChange, placeholder, type = 'text', required, error, inputMode }) => {
   const [show, setShow] = React.useState(false);
   const isPassword = type === 'password';
 
@@ -32,6 +33,7 @@ export const DlsTextField: React.FC<{
         <input
           className="dls-input"
           type={isPassword && !show ? 'password' : 'text'}
+          inputMode={inputMode}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}

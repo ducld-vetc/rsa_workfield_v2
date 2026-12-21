@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Truck, Users, Wallet } from 'lucide-react';
+import { BookOpen, ChevronRight, Truck, UserRound, Users, Wallet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import MainShell from '../layouts/MainShell';
 import { ConfirmDialog } from '../components/DetailRow';
@@ -11,6 +11,7 @@ import {
   LockIcon,
   LogOutIcon,
 } from '@dls/components';
+import { initialsOf } from '../data/driverProfile';
 import { DRIVER_ROLE_LABELS } from '../types';
 
 interface SettingsPageProps {
@@ -19,7 +20,7 @@ interface SettingsPageProps {
 
 const SettingsPage: React.FC<SettingsPageProps> = ({ onLogout }) => {
   const navigate = useNavigate();
-  const { readyForRescue, setReadyForRescue, driverRole } = useApp();
+  const { readyForRescue, setReadyForRescue, driverRole, driverProfile } = useApp();
   const [logoutOpen, setLogoutOpen] = React.useState(false);
 
   return (
@@ -30,13 +31,21 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ onLogout }) => {
           <p>Cài đặt và hồ sơ tài xế</p>
         </header>
 
-        <div className="grab-settings__profile">
-          <span className="grab-profile__avatar grab-profile__avatar--lg">LT</span>
-          <div>
-            <p className="grab-settings__name">LiuTT</p>
-            <p className="grab-settings__id">{DRIVER_ROLE_LABELS[driverRole]}</p>
-          </div>
-        </div>
+        <button
+          type="button"
+          className="grab-settings__profile"
+          onClick={() => navigate('/settings/profile')}
+          aria-label="Sửa thông tin cá nhân"
+        >
+          <span className="grab-profile__avatar grab-profile__avatar--lg">
+            {initialsOf(driverProfile.fullname)}
+          </span>
+          <span className="grab-settings__profile-info">
+            <strong className="grab-settings__name">{driverProfile.fullname}</strong>
+            <span className="grab-settings__id">{DRIVER_ROLE_LABELS[driverRole]}</span>
+          </span>
+          <ChevronRight size={20} aria-hidden />
+        </button>
 
         {(driverRole === 'quote-rescue' || driverRole === 'rescue-only') && (
           <section className="grab-settings__section" aria-label="Chỉ số cá nhân">
@@ -83,6 +92,11 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ onLogout }) => {
 
         <section className="grab-settings__section">
           <div className="grab-settings-card">
+            <DlsListRow
+              icon={<UserRound size={20} strokeWidth={1.75} />}
+              label="Thông tin cá nhân"
+              onClick={() => navigate('/settings/profile')}
+            />
             <DlsListRow
               icon={<BookOpen size={20} strokeWidth={1.75} />}
               label="Hướng dẫn sử dụng"
