@@ -1,11 +1,13 @@
 import React from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useSyncExternalStore } from 'react';
 import RescueCameraCapture from '../components/RescueCameraCapture';
 import {
+  canReplaceProof,
   confirmDriverAdvance,
   getDriverAdvance,
   getDriverAdvanceVersion,
+  replaceDriverAdvanceProof,
   subscribeDriverAdvances,
 } from '../data/driverAdvances';
 import { RescueOrder } from '../types';
@@ -16,9 +18,8 @@ const AdvanceProofPage: React.FC = () => {
   useSyncExternalStore(subscribeDriverAdvances, getDriverAdvanceVersion);
   const item = getDriverAdvance(id ?? '');
 
-  if (!item || item.status !== 'pending') {
-    navigate('/advances', { replace: true });
-    return null;
+  if (!item || (item.status !== 'pending' && !canReplaceProof(item))) {
+    return <Navigate to="/advances" replace />;
   }
 
   const order = {
@@ -50,7 +51,8 @@ const AdvanceProofPage: React.FC = () => {
       onReserve={() => ({ close: true, guide: null })}
       onDrop={() => undefined}
       onCommit={(_shotId, dataUrl) => {
-        confirmDriverAdvance(item.id, 'Ủy nhiệm chi', dataUrl);
+        const save = item.status === 'pending' ? confirmDriverAdvance : replaceDriverAdvanceProof;
+        save(item.id, 'Ủy nhiệm chi', dataUrl);
         back();
       }}
     />

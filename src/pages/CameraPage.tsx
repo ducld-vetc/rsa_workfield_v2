@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import {
   RESCUE_SET_META,
   ShotDraft,
+  cameraShotProgress,
   continuesUntilFull,
   emptyShotDraft,
   findShot,
@@ -15,8 +16,9 @@ import {
   photosOfSet,
   requiredCount,
   shotAfterCapture,
+  shotCopy,
   shotDraftFromOrder,
-  shotHint,
+  shotHintWithQuota,
   shotsForSet,
   syncCategoryPhotos,
 } from '../data/rescueShots';
@@ -149,13 +151,15 @@ const CameraPage: React.FC = () => {
     const shot = findShot(shotId);
     const count = takenOf(shotId);
     const index = shotsForSet(activeSet, hasTow).findIndex((item) => item.id === shotId);
+    const inShot = cameraShotProgress(shot, count);
+    const inSet = index >= 0 ? `${index + 1}/${shotsForSet(activeSet, hasTow).length}` : undefined;
     return {
       code: shot.id,
       title: shot.label,
-      hint: shotHint(shot, count),
+      hint: shotHintWithQuota(shot, count),
       overlay: shot.overlay,
       step: overlayStep(shot.overlay, count),
-      progress: sequence && index >= 0 ? `${index + 1}/${shotsForSet(activeSet, hasTow).length}` : undefined,
+      progress: inShot ?? (sequence ? inSet : undefined),
       optional: shot.optional,
     };
   };
@@ -331,19 +335,12 @@ const CameraPage: React.FC = () => {
             const photos = draft[shot.id] ?? [];
             const cover = photos[photos.length - 1];
             const full = photos.length >= shot.max;
-            const showCheck = photos.length > 0 && photos.length >= requiredCount(shot);
+            const copy = shotCopy(shot, photos.length);
             const pending = Boolean(cover && uploading.includes(cover));
             const openCard = () => {
-              if (showCheck && full && cover) setPreview(cover);
+              if (copy.met && full && cover) setPreview(cover);
               else openSingle(shot.id);
             };
-            const status = showCheck && full
-                ? 'Đã có ảnh · Chạm để xem'
-                : photos.length > 0
-                  ? `${photos.length}/${shot.max} ảnh · Chạm để chụp tiếp`
-                  : shot.optional
-                    ? 'Không bắt buộc · Chạm để chụp'
-                    : 'Chạm để mở camera';
             return (
               <li
                 key={shot.id}
@@ -359,14 +356,14 @@ const CameraPage: React.FC = () => {
                         <Camera size={22} strokeWidth={1.75} />
                       </span>
                     )}
-                    {showCheck && !pending && (
-                      <span className="rescue-capture-card__badge" aria-label="Đã chụp">
+                    {copy.met && !pending && (
+                      <span className="rescue-capture-card__badge" aria-label="Đã đủ ảnh">
                         <Check size={14} strokeWidth={2.75} />
                       </span>
                     )}
-                    {!cover && (
+                    {!copy.met && (
                       <span className={`rescue-capture-card__need${shot.optional ? ' rescue-capture-card__need--optional' : ''}`}>
-                        {shot.optional ? 'Tuỳ chọn' : 'Cần chụp'}
+                        {copy.badge}
                       </span>
                     )}
                     {pending && (
@@ -379,8 +376,8 @@ const CameraPage: React.FC = () => {
                     <span className="rescue-capture-card__code">{shot.id}</span>
                     {shot.label}
                   </span>
-                  <span className={`rescue-capture-card__status${showCheck && full ? ' rescue-capture-card__status--done' : ''}`}>
-                    {status}
+                  <span className={`rescue-capture-card__status${copy.met ? ' rescue-capture-card__status--done' : ''}`}>
+                    {copy.status}
                   </span>
                 </button>
                 {photos.length > 0 && (
@@ -407,10 +404,10 @@ const CameraPage: React.FC = () => {
           guide={{
             code: captureShot.id,
             title: captureShot.label,
-            hint: shotHint(captureShot, captureCount),
+            hint: shotHintWithQuota(captureShot, captureCount),
             overlay: captureShot.overlay,
             step: overlayStep(captureShot.overlay, captureCount),
-            progress: sequenceIndex >= 0 ? `${sequenceIndex + 1}/${visibleShots.length}` : undefined,
+            progress: cameraShotProgress(captureShot, captureCount) ?? (sequenceIndex >= 0 ? `${sequenceIndex + 1}/${visibleShots.length}` : undefined),
             optional: captureShot.optional,
           }}
           onSkip={sequence && captureShot.optional ? handleSkip : undefined}
