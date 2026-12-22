@@ -255,6 +255,81 @@ export function requiredCount(shot: RescueShotDef): number {
   return 1;
 }
 
+export type ShotCopy = {
+  badge: string;
+  status: string;
+  met: boolean;
+};
+
+/** Lời trên thẻ: bao nhiêu ảnh là đủ, trước và sau khi chụp. */
+export function shotCopy(shot: RescueShotDef, taken: number): ShotCopy {
+  const need = requiredCount(shot);
+  const cap = shot.max;
+
+  if (shot.optional) {
+    if (taken <= 0) {
+      const status =
+        shot.overlay === 'damage'
+          ? `Không bắt buộc · mỗi vết 1 ảnh, tối đa ${cap}`
+          : shot.overlay === 'receipt'
+            ? `Không bắt buộc · có phí thì chụp, tối đa ${cap}`
+            : cap > 1
+              ? `Không bắt buộc · tối đa ${cap} ảnh`
+              : 'Không bắt buộc · Chạm để chụp';
+      return { badge: cap > 1 ? `Tối đa ${cap}` : 'Tuỳ chọn', status, met: false };
+    }
+    if (taken >= cap) return { badge: `${cap}/${cap}`, status: `Đã chụp ${cap}/${cap} ảnh`, met: true };
+    return { badge: `${taken}/${cap}`, status: `Đã chụp ${taken}/${cap} · có thể thêm`, met: false };
+  }
+
+  if (need >= cap) {
+    if (taken <= 0) {
+      return {
+        badge: need > 1 ? `Cần ${need}` : 'Cần chụp',
+        status: need > 1 ? `Cần ${need} ảnh` : 'Chạm để mở camera',
+        met: false,
+      };
+    }
+    if (taken >= need) {
+      return {
+        badge: `${need}/${need}`,
+        status: need > 1 ? `Đã đủ ${need} ảnh` : 'Đã có ảnh · Chạm để xem',
+        met: true,
+      };
+    }
+    return {
+      badge: `${taken}/${need}`,
+      status: `${taken}/${need} ảnh · còn ${need - taken}`,
+      met: false,
+    };
+  }
+
+  if (taken <= 0) {
+    return { badge: '1 là đủ', status: `1 ảnh là đủ · tối đa ${cap}`, met: false };
+  }
+  if (taken >= cap) return { badge: `${cap}/${cap}`, status: `Đã chụp ${cap}/${cap} ảnh`, met: true };
+  return { badge: `${taken}/${cap}`, status: `Đã đủ · có thể thêm (${taken}/${cap})`, met: true };
+}
+
+/** Số trên camera: tấm đang chụp / mức của chính mã đó. */
+export function cameraShotProgress(shot: RescueShotDef, taken: number): string | undefined {
+  if (shot.max <= 1) return undefined;
+  const next = Math.min(taken + 1, shot.max);
+  const target = shot.optional || requiredCount(shot) < shot.max ? shot.max : requiredCount(shot);
+  return `${next}/${target}`;
+}
+
+export function shotHintWithQuota(shot: RescueShotDef, taken: number): string {
+  const base = shotHint(shot, taken);
+  if (shot.max <= 1) return base;
+  const need = requiredCount(shot);
+  if (shot.optional) return `Tối đa ${shot.max} ảnh. ${base}`;
+  if (need < shot.max) {
+    return taken > 0 ? `Đã đủ 1 ảnh, tối đa ${shot.max}. ${base}` : `1 ảnh là đủ, tối đa ${shot.max}. ${base}`;
+  }
+  return `Ảnh ${Math.min(taken + 1, need)}/${need}. ${base}`;
+}
+
 export type ShotCount = (id: RescueShotId) => number;
 
 export function firstOpenShot(shots: RescueShotDef[], takenOf: ShotCount): RescueShotDef | undefined {
