@@ -24,6 +24,7 @@ const EMPTY_FILTER: FilterState = {
 };
 
 import { MOCK_QUOTE_DRIVERS } from '../data/mockQuoteResources';
+import { DriverProfile, EditableProfile, MOCK_DRIVER_PROFILES } from '../data/driverProfile';
 
 const DEFAULT_DRIVER = MOCK_QUOTE_DRIVERS[0];
 
@@ -37,6 +38,10 @@ interface AppContextValue {
   driverRole: DriverRole;
   setDriverRole: (r: DriverRole) => void;
   currentDriverId: string;
+  /** Hồ sơ của tài khoản đang đăng nhập */
+  driverProfile: DriverProfile;
+  updateDriverProfile: (patch: EditableProfile) => void;
+  isDriverPhoneTaken: (phone: string) => boolean;
   currentDriverName: string;
   setCurrentDriverId: (id: string) => void;
   demoHasOrders: boolean;
@@ -75,6 +80,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [readyForRescue, setReadyForRescue] = React.useState(true);
   const [driverRole, setDriverRole] = React.useState<DriverRole>('quote-rescue');
   const [currentDriverId, setCurrentDriverId] = React.useState(DEFAULT_DRIVER.id);
+  const [driverProfiles, setDriverProfiles] = React.useState<DriverProfile[]>(MOCK_DRIVER_PROFILES);
   const [demoHasOrders, setDemoHasOrders] = React.useState(true);
   const [locationGateOn, setLocationGateOn] = React.useState(true);
   const [poorConnection, setPoorConnectionState] = React.useState(false);
@@ -128,9 +134,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const getOrder = (id: string) => orders.find((o) => o.id === id);
   const getQuoteOrder = (id: string) => quoteOrders.find((o) => o.id === id);
-  const currentDriverName =
-    MOCK_QUOTE_DRIVERS.find((driver) => driver.id === currentDriverId)?.name ??
-    DEFAULT_DRIVER.name;
+  const driverProfile =
+    driverProfiles.find((profile) => profile.driverId === currentDriverId) ?? driverProfiles[0];
+  const currentDriverName = driverProfile.fullname;
+
+  const updateDriverProfile = (patch: EditableProfile) => {
+    setDriverProfiles((prev) =>
+      prev.map((profile) =>
+        profile.driverId === driverProfile.driverId ? { ...profile, ...patch } : profile,
+      ),
+    );
+  };
+
+  const isDriverPhoneTaken = (phone: string) =>
+    driverProfiles.some(
+      (profile) => profile.driverId !== driverProfile.driverId && profile.phone === phone,
+    );
 
   const handleSetCurrentDriverId = (id: string) => {
     setCurrentDriverId(id);
@@ -266,6 +285,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setDriverRole,
         currentDriverId,
         currentDriverName,
+        driverProfile,
+        updateDriverProfile,
+        isDriverPhoneTaken,
         setCurrentDriverId: handleSetCurrentDriverId,
         demoHasOrders,
         setDemoHasOrders,

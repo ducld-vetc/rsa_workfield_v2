@@ -8732,3 +8732,188 @@ button.order-detail-cost__remain.drv-advance-tap:active {
   cursor: pointer;
 }
 
+
+/* ——— Thông tin cá nhân của tài xế ——— */
+button.grab-settings__profile {
+  width: 100%;
+  border: none;
+  font-family: inherit;
+  color: var(--dls-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.grab-settings__profile-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.grab-settings__profile > svg {
+  flex-shrink: 0;
+  color: var(--dls-secondary);
+}
+
+.drv-profile-hint {
+  margin: 4px 0 0;
+  font-size: var(--dls-text-xs);
+  line-height: var(--dls-lh-xs);
+  color: var(--dls-secondary);
+}
+
+.drv-profile-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--dls-space-16);
+  border: 1px dashed var(--dls-outline-variant);
+  border-radius: var(--dls-radius-12);
+  background: var(--dls-theme-variant);
+  color: var(--dls-primary);
+  font-family: inherit;
+  font-size: var(--dls-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.drv-profile-file > svg {
+  flex-shrink: 0;
+}
+
+.drv-profile-file__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drv-profile-file__action {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--dls-brand-dark);
+}
+
+.drv-profile-file__preview {
+  width: 100%;
+  max-height: 180px;
+  margin-bottom: 8px;
+  border-radius: var(--dls-radius-12);
+  background: var(--dls-theme-variant);
+  object-fit: contain;
+}
+
+.drv-profile-dates > .dls-field,
+.drv-profile-dates .dls-input {
+  min-width: 0;
+}
+
+/* Chừa chỗ cho thanh home nằm đè đáy màn hình */
+.drv-profile-scroll {
+  padding-bottom: 32px;
+}
+
+.drv-profile-rows {
+  display: flex;
+  flex-direction: column;
+  margin: -6px 0;
+}
+
+.drv-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  border: none;
+  background: none;
+  color: var(--dls-primary);
+  font-family: inherit;
+  font-size: var(--dls-text-sm);
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Nét mũi tên nằm giữa khung 18px, kéo ra để chạm mép phải của thẻ */
+.drv-profile-row > svg {
+  flex-shrink: 0;
+  margin-right: -5px;
+  color: var(--dls-secondary);
+}
+
+/* Dòng chỉ xem không có mũi tên, chừa đúng chỗ đó để giá trị thẳng cột */
+.drv-profile-row--static {
+  padding-right: 17px;
+  cursor: default;
+}
+
+.drv-profile-row__label {
+  flex-shrink: 0;
+  margin-right: 8px;
+  color: var(--dls-secondary);
+}
+
+.drv-profile-row__value {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.drv-profile-page {
+  position: relative;
+}
+
+/* Nổi đè lên nội dung để không đẩy các dòng khi hiện và ẩn */
+.drv-profile-toast {
+  position: absolute;
+  right: 16px;
+  bottom: 36px;
+  left: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--dls-radius-12);
+  background: var(--dls-primary);
+  color: #fff;
+  font-size: var(--dls-text-sm);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.drv-profile-toast > svg {
+  flex-shrink: 0;
+}
+
+.drv-profile-warn {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #fde68a;
+  border-radius: var(--dls-radius-12);
+  background: #fffaeb;
+  color: #8a6f12;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.drv-profile-row__add {
+  color: var(--dls-brand-dark);
+}
+
+.drv-profile-row .drv-alert-chip--none {
+  color: #5e5d64;
+  background: #f5f6f7;
+  border-color: #e3e4e6;
+}

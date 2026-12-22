@@ -3,8 +3,8 @@
  * Nghiệp vụ: Confluence RSAC "a. Thanh toán đơn cứu hộ (Toàn phần)" + quyết định 07/12/2026:
  * - Tài xế chỉ thu FINAL (phần còn lại). Cọc chỉ phát sinh và thu trên CMS.
  * - Tài xế không sửa phí. Xác nhận tiền mặt là SUCCESS ngay, không chờ OSA.
- * - Giao dịch tạo từ app có payment_source = DRIVER_APP.
- * - Đổi tài xế: hủy giao dịch PENDING của tài xế cũ, giữ SUCCESS.
+ * - payment_source: Đẩy App = PUSH_ORDER, còn lại (QR, tiền mặt) = DRIVER_APP.
+ * - Đổi tài xế: giữ nguyên mọi giao dịch của tài xế cũ.
  * - Thu được trước khi hoàn thành cứu hộ.
  */
 import { RescueOrder } from '../types';
@@ -233,7 +233,7 @@ export function createDriverTxn(
     kind,
     amount,
     state: 'PENDING',
-    paymentSource: 'DRIVER_APP',
+    paymentSource: kind === 'PUSH_ORDER' ? 'PUSH_ORDER' : 'DRIVER_APP',
     paymentMethod: kind === 'PUSH_ORDER' ? undefined : kind,
     createdAt: now,
     createdByType: 'DRIVER',
@@ -264,25 +264,6 @@ export function cancelTxn(id: string, note?: string) {
   patchTxn(id, { state: 'CANCELLED', doneAt: Date.now(), cancelNote: note });
 }
 
-/** Phân công lại: hủy PENDING do tài xế khác tạo. SUCCESS giữ nguyên. */
-export function cancelPendingOfOtherDrivers(orderId: string, newDriverId: string): number {
-  const now = Date.now();
-  let count = 0;
-  txns = txns.map((t) => {
-    if (
-      t.orderId === orderId &&
-      t.state === 'PENDING' &&
-      t.createdByType === 'DRIVER' &&
-      t.createdById !== newDriverId
-    ) {
-      count += 1;
-      return { ...t, state: 'CANCELLED', doneAt: now, cancelNote: 'Đã hủy do đổi tài xế' };
-    }
-    return t;
-  });
-  if (count > 0) emit();
-  return count;
-}
 
 export interface SuccessResult {
   /** Nghĩa vụ phần còn lại vừa đủ — điều kiện gửi tin mục 11 */
