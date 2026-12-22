@@ -8,6 +8,7 @@ import {
   ADVANCE_REJECT_REASONS,
   DRIVER_STATUS_LABEL,
   advanceTransferContent,
+  canReplaceProof,
   getDriverAdvance,
   getDriverAdvanceVersion,
   rejectDriverAdvance,
@@ -110,6 +111,18 @@ const AdvanceDetailPage: React.FC = () => {
           </div>
         </header>
         <div className={`order-detail-sheet__scroll${pending ? '' : ' order-detail-sheet__scroll--tail'}`}>
+          {item.edited && item.edited.status === item.status && (
+            <div className="order-detail-condition">
+              <p className="order-detail-condition__title">Yêu cầu đã được chỉnh sửa</p>
+              <p className="order-detail-condition__desc">
+                {item.edited.previousAmount !== item.requestedAmount &&
+                  `${pending ? 'Số yêu cầu' : 'Số thực chi'}: ${formatMoney(item.edited.previousAmount)} → ${formatMoney(item.requestedAmount)}. `}
+                Cập nhật lúc {item.edited.at}.{' '}
+                {pending ? 'Kiểm tra lại trước khi chuyển khoản.' : 'Kiểm tra lại với ủy nhiệm chi.'}
+              </p>
+            </div>
+          )}
+
           <div className="order-detail-cost">
             <p className="order-detail-cost__title">Yêu cầu</p>
             <div className="order-detail-cost__row">
@@ -192,6 +205,20 @@ const AdvanceDetailPage: React.FC = () => {
                 </div>
               ) : (
                 <p className="order-detail-condition__desc">{item.proofLabel || 'Đã tải ủy nhiệm chi'}</p>
+              )}
+              {canReplaceProof(item) && (
+                <button
+                  type="button"
+                  className="drv-advance-replace"
+                  onClick={() => navigate(`/advances/${item.id}/proof`)}
+                >
+                  Đổi ảnh
+                </button>
+              )}
+              {item.paymentApproved && (
+                <p className="order-detail-condition__desc drv-advance-locked">
+                  Đề nghị thanh toán đã duyệt, không thể đổi ủy nhiệm chi.
+                </p>
               )}
             </div>
           )}

@@ -6918,6 +6918,24 @@ a.order-detail-meta__value {
   color: var(--dls-secondary);
 }
 
+.drv-advance-locked {
+  padding: 0 12px 12px;
+}
+
+.drv-advance-replace {
+  min-height: 36px;
+  margin: 0 12px 12px;
+  padding: 0 14px;
+  border: 1px solid var(--dls-brand);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dls-brand-dark);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .drv-advance-preview {
   width: 100%;
   height: 100%;

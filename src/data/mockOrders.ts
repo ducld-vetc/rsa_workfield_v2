@@ -405,4 +405,20 @@ export const MOCK_NOTIFICATIONS: NotificationItem[] = [
     read: false,
     advanceId: 'adv-pending',
   },
+  {
+    id: 'n4',
+    title: 'Yêu cầu ứng tiền đã được chỉnh sửa',
+    body: 'RS12607020001 · Số yêu cầu 4.000.000 đ → 400.000 đ. Kiểm tra lại trước khi chuyển khoản.',
+    time: '10:20',
+    read: false,
+    advanceId: 'adv-ncc',
+  },
+  {
+    id: 'n5',
+    title: 'Yêu cầu ứng tiền đã được chỉnh sửa',
+    body: 'RS12607020003 · Số thực chi 40.000 đ → 400.000 đ. Kiểm tra lại với ủy nhiệm chi.',
+    time: 'Hôm qua',
+    read: true,
+    advanceId: 'adv-done',
+  },
 ];

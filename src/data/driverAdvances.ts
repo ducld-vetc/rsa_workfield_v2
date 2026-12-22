@@ -20,6 +20,10 @@ export interface DriverAdvance {
   requestedBy: string;
   createdAt: string;
   updatedAt: string;
+  /** Lần chỉnh sửa gần nhất trên CMS; status = trạng thái của yêu cầu lúc được sửa */
+  edited?: { at: string; previousAmount: number; status: 'pending' | 'confirmed' };
+  /** Đề nghị thanh toán của đơn đã duyệt (Chờ thanh toán / Đã thanh toán) → không đổi được ủy nhiệm chi */
+  paymentApproved?: boolean;
 }
 
 export const DRIVER_STATUS_LABEL: Record<DriverAdvanceStatus, string> = {
@@ -87,7 +91,8 @@ let advances: DriverAdvance[] = [
     proofUrl: '',
     requestedBy: 'Trần Văn Hùng · OSA',
     createdAt: '23/11/2026 10:05',
-    updatedAt: '23/11/2026 10:05',
+    updatedAt: '23/11/2026 10:20',
+    edited: { at: '23/11/2026 10:20', previousAmount: 4000000, status: 'pending' },
   },
   {
     id: 'adv-done',
@@ -106,7 +111,28 @@ let advances: DriverAdvance[] = [
     proofUrl: QR_IMAGE,
     requestedBy: 'Nguyễn Thị Lan · OSA',
     createdAt: '22/11/2026 16:40',
-    updatedAt: '22/11/2026 17:02',
+    updatedAt: '22/11/2026 17:30',
+    edited: { at: '22/11/2026 17:30', previousAmount: 40000, status: 'confirmed' },
+  },
+  {
+    id: 'adv-approved',
+    orderId: 'RS12607020005',
+    plate: '30G-13579',
+    requestedAmount: 400000,
+    actualAmount: 400000,
+    status: 'confirmed',
+    note: 'Ứng chi phí kéo xe tại hiện trường',
+    rejectReason: '',
+    accountHolder: 'TRAM CUU HO CAU GIAY',
+    qrUrl: QR_IMAGE,
+    cccdFrontUrl: CCCD_FRONT,
+    cccdBackUrl: '',
+    proofLabel: 'UNC_tam_ung.jpg',
+    proofUrl: QR_IMAGE,
+    requestedBy: 'Nguyễn Thị Lan · OSA',
+    createdAt: '21/11/2026 09:15',
+    updatedAt: '21/11/2026 09:40',
+    paymentApproved: true,
   },
   {
     id: 'adv-cancel',
@@ -151,6 +177,17 @@ export const confirmDriverAdvance = (id: string, proofLabel: string, proofUrl: s
   advances = advances.map((item) =>
     item.id === id && item.status === 'pending'
       ? { ...item, status: 'confirmed', actualAmount: item.requestedAmount, proofLabel, proofUrl, updatedAt: nowLabel() }
+      : item
+  );
+  emit();
+};
+
+export const canReplaceProof = (item: DriverAdvance) => item.status === 'confirmed' && !item.paymentApproved;
+
+export const replaceDriverAdvanceProof = (id: string, proofLabel: string, proofUrl: string) => {
+  advances = advances.map((item) =>
+    item.id === id && canReplaceProof(item)
+      ? { ...item, proofLabel, proofUrl, updatedAt: nowLabel() }
       : item
   );
   emit();
